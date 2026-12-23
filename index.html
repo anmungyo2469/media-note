@@ -1,0 +1,3243 @@
+<!doctype html>
+<!-- GitHub Pages 정적 배포판 「열여덟의 미디어 노트」 · 서버 없이 브라우저 localStorage + news.json(자동 뉴스)만 사용 -->
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#eef6fd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#081827" media="(prefers-color-scheme: dark)">
+<title>열여덟의 미디어 노트</title>
+<style>
+/*
+  열여덟의 미디어 노트 — 연한 하늘색 종이 위의 미디어과 수험생 개인 홈페이지
+
+  분위기: 이른 아침 하늘을 닮은 연한 하늘색 종이(#eef6fd ~ #e4f1fc) 위에
+  깨끗한 흰 카드(#ffffff)와 하늘빛 잉크(#0369a1 · #3b82f6)를 얹는다.
+  제목은 활판 느낌의 Hahmlet, 본문은 Pretendard, 여백의 필기는 Nanum Pen,
+  숫자(디데이·비율)는 Bodoni Moda.
+  모든 데이터는 media_home_v3.* 키에 항목별로 저장한다(이전 ph.* 키는 건드리지 않음).
+*/
+
+:root{
+  color-scheme: light dark;
+  --font-display:'Hahmlet','Nanum Myeongjo','Noto Serif KR',Georgia,serif;
+  --font-read:'Pretendard','Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;
+  --font-hand:'Nanum Pen','Gaegu','Nanum Brush Script',cursive;
+  --font-num:'Bodoni Moda','Hahmlet',Georgia,'Times New Roman',serif;
+
+  --ground:#eef6fd;
+  --ground-2:#e4f1fc;
+  --paper:#ffffff;
+  --paper-2:#f5faff;
+  --paper-3:#eaf4fd;
+  --ink:#102a43;
+  --ink-soft:#486581;
+  --ink-faint:#587590;
+  --line:#dbeafe;
+  --line-strong:#b9d7f2;
+  --sky:#3b82f6;
+  --sky-soft:rgba(59,130,246,.10);
+  --sky-text:#0369a1;
+  --sky-deep:#0284c7;
+  --sky-ring:rgba(56,189,248,.28);
+  --btn-bg:#0369a1;
+  --btn-bg-h:#075985;
+  --btn-fg:#ffffff;
+  --field:#f4f9fe;
+  --pie-track:#e1eefb;
+  --shadow:rgba(12,74,110,.20);
+  --star:#b45309;
+  --danger:#b91c1c;
+  --danger-line:#fecaca;
+  --toast-bg:#0f2c47;
+  --toast-fg:#eef7ff;
+  --toast-btn-bg:#7dd3fc;
+  --toast-btn-fg:#0b2135;
+  --toc-bg:rgba(238,246,253,.86);
+  --focus:#0369a1;
+  --bg-deco:radial-gradient(1100px 560px at 88% -10%, rgba(125,211,252,.42), transparent 62%),
+            radial-gradient(900px 520px at -8% 22%, rgba(191,219,254,.55), transparent 60%),
+            linear-gradient(180deg, var(--ground) 0%, var(--ground-2) 46%, var(--ground) 100%);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --ground:#081827;
+    --ground-2:#0b2035;
+    --paper:#0f2439;
+    --paper-2:#0c1f33;
+    --paper-3:#122c45;
+    --ink:#e6f2ff;
+    --ink-soft:#a9c4dd;
+    --ink-faint:#86a4c2;
+    --line:rgba(147,197,253,.16);
+    --line-strong:rgba(147,197,253,.32);
+    --sky:#60a5fa;
+    --sky-soft:rgba(96,165,250,.14);
+    --sky-text:#93c5fd;
+    --sky-deep:#38bdf8;
+    --sky-ring:rgba(56,189,248,.25);
+    --btn-bg:#38bdf8;
+    --btn-bg-h:#7dd3fc;
+    --btn-fg:#062136;
+    --field:#0c1f33;
+    --pie-track:rgba(147,197,253,.14);
+    --shadow:rgba(0,0,0,.55);
+    --star:#fbbf24;
+    --danger:#fca5a5;
+    --danger-line:rgba(252,165,165,.35);
+    --toast-bg:#e6f2ff;
+    --toast-fg:#0b2135;
+    --toast-btn-bg:#0369a1;
+    --toast-btn-fg:#f0f9ff;
+    --toc-bg:rgba(8,24,39,.86);
+    --focus:#7dd3fc;
+    --bg-deco:radial-gradient(1100px 560px at 88% -10%, rgba(56,189,248,.16), transparent 62%),
+              radial-gradient(900px 520px at -8% 22%, rgba(37,99,235,.18), transparent 60%),
+              linear-gradient(180deg, var(--ground) 0%, var(--ground-2) 46%, var(--ground) 100%);
+  }
+}
+
+*,*::before,*::after{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+body{
+  margin:0;
+  min-height:100dvh;
+  font-family:var(--font-read);
+  font-size:16px;
+  line-height:1.6;
+  color:var(--ink);
+  background-color:var(--ground);
+  background-image:var(--bg-deco);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:env(safe-area-inset-bottom);
+  overflow-x:hidden;
+}
+body.modal-open{overflow:hidden;}
+button,input,select,textarea{font:inherit;color:inherit;}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;}
+input,select,textarea{-webkit-appearance:none;appearance:none;}
+::placeholder{color:var(--ink-faint);opacity:.9;}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px;}
+.view-only .view-only-hide{display:none !important;}
+
+/* ───────── 너비 ───────── */
+.wrap{width:100%;max-width:1120px;margin-inline:auto;padding-inline:clamp(16px,4vw,36px);}
+
+/* ───────── 머리말 ───────── */
+.masthead{max-width:1120px;margin-inline:auto;padding:calc(12px + env(safe-area-inset-top)) clamp(16px,4vw,36px) 12px;}
+.mast-issue{
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;
+  padding:9px 0;border-bottom:1px solid var(--line-strong);
+  font-size:13px;color:var(--ink-soft);letter-spacing:.01em;
+}
+.issue-vol{font-family:var(--font-num);font-weight:700;color:var(--sky-text);font-size:14px;letter-spacing:.03em;}
+.issue-dot{color:var(--line-strong);}
+.viewonly-chip{
+  margin-left:auto;font-size:12px;font-weight:800;color:var(--sky-text);
+  background:var(--sky-soft);border:1px solid var(--line-strong);border-radius:999px;padding:2px 10px;
+}
+.mast-main{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"text art";gap:6px 18px;align-items:center;margin-top:18px;
+}
+.mast-text{grid-area:text;min-width:0;}
+.mast-art{grid-area:art;width:clamp(150px,22vw,236px);max-width:100%;justify-self:end;overflow:visible;}
+.mast-kicker{display:block;font-family:var(--font-hand);font-size:clamp(16px,2.2vw,20px);color:var(--sky-text);margin:0 0 2px;}
+.mast-title{
+  font-family:var(--font-display);font-weight:800;
+  font-size:clamp(34px,6.6vw,60px);line-height:1.14;letter-spacing:-.02em;
+  margin:0 0 10px;color:var(--ink);word-break:keep-all;
+}
+.mast-title em{font-style:normal;color:var(--sky-text);}
+.mast-sub{margin:0 0 14px;color:var(--ink-soft);font-size:clamp(14.5px,1.7vw,17px);line-height:1.6;max-width:36em;word-break:keep-all;}
+.mast-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;}
+.mast-meta .today{font-size:14px;color:var(--ink-soft);}
+@media (max-width:640px){
+  .mast-main{grid-template-columns:minmax(0,1fr);grid-template-areas:"text" "art";}
+  .mast-art{justify-self:center;width:min(60vw,200px);margin:6px auto 0;}
+}
+
+/* ───────── 차례 막대 ───────── */
+.toc{
+  position:sticky;top:0;z-index:40;
+  background:var(--toc-bg);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+}
+.toc-inner{
+  max-width:1120px;margin-inline:auto;display:flex;align-items:center;gap:6px;
+  padding:8px clamp(16px,4vw,36px);overflow-x:auto;scrollbar-width:none;min-width:0;
+}
+.toc-inner::-webkit-scrollbar{display:none;}
+.toc a,.toc .toc-admin{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;
+  min-height:44px;padding:0 14px;border-radius:999px;
+  border:1px solid var(--line);background:var(--paper);
+  color:var(--ink-soft);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.toc a.is-current{background:var(--btn-bg);border-color:var(--btn-bg);color:var(--btn-fg);}
+.toc .toc-admin{color:var(--sky-text);border-color:var(--line-strong);}
+.toc .toc-admin.is-unlocked{background:var(--sky-soft);}
+
+/* ───────── 섹션 ───────── */
+main{padding-bottom:24px;}
+.section{padding-top:52px;scroll-margin-top:68px;}
+.sec-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 16px;margin-bottom:16px;}
+.sec-head>div{min-width:0;}
+.sec-head h2{
+  font-family:var(--font-display);font-size:clamp(23px,3.1vw,30px);font-weight:800;
+  letter-spacing:-.01em;line-height:1.25;margin:0;display:flex;align-items:baseline;gap:10px;color:var(--ink);
+}
+.sec-no{font-family:var(--font-num);font-size:.72em;font-weight:600;color:var(--sky-text);letter-spacing:.03em;}
+.sec-desc{margin:6px 0 0;color:var(--ink-soft);font-size:14.5px;line-height:1.6;max-width:48em;word-break:keep-all;}
+
+/* ───────── 카드 공통 ───────── */
+.card{
+  background:var(--paper);border:1px solid var(--line);border-radius:20px;
+  box-shadow:0 16px 36px -26px var(--shadow);
+}
+.card-title{
+  font-family:var(--font-display);font-size:17px;font-weight:800;margin:0 0 10px;
+  color:var(--ink);display:flex;align-items:center;gap:8px;
+}
+.card-title::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sky);flex:0 0 auto;}
+.empty{
+  margin:0;padding:24px 16px;text-align:center;border:1px dashed var(--line-strong);
+  border-radius:16px;color:var(--ink-soft);font-size:14px;background:var(--paper-2);
+}
+
+/* ───────── 01 소개 ───────── */
+.about-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;}
+.about-left{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;}
+@media (min-width:880px){
+  .about-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);align-items:start;gap:16px;}
+}
+.dday-card{
+  position:relative;overflow:hidden;border-radius:24px;
+  padding:clamp(18px,3vw,28px);color:#f4faff;
+  background:linear-gradient(135deg,#0c4a6e 0%,#0369a1 55%,#0369a1 100%);
+  box-shadow:0 22px 40px -26px rgba(3,105,161,.85);
+}
+.dday-card::after{
+  content:"";position:absolute;right:-46px;top:-56px;width:200px;height:200px;border-radius:50%;
+  background:radial-gradient(circle at 36% 36%,rgba(186,230,253,.5),rgba(125,211,252,.08) 68%,transparent 72%);
+  pointer-events:none;
+}
+.dday-head{display:flex;flex-direction:column;gap:2px;position:relative;z-index:1;}
+.dday-cap{font-weight:700;font-size:13.5px;letter-spacing:.01em;color:#e0f2fe;}
+.dday-sub{font-size:12.5px;color:#bae6fd;}
+.dday-num{display:flex;align-items:baseline;gap:4px;margin:8px 0 8px;font-family:var(--font-num);line-height:1;position:relative;z-index:1;}
+.dday-pre{font-size:clamp(22px,4vw,30px);font-weight:600;}
+#ddayNum{font-size:clamp(56px,10.5vw,84px);font-weight:700;letter-spacing:-.02em;}
+.dday-goal{margin:0;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:13.5px;color:#e0f2fe;position:relative;z-index:1;word-break:keep-all;}
+.dday-goal-tag{
+  font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:999px;
+  background:rgba(240,249,255,.16);border:1px solid rgba(224,242,254,.42);color:#f0f9ff;
+}
+.profile-card{padding:clamp(18px,2.6vw,24px);}
+.profile-intro{margin:0;font-size:15.5px;line-height:1.8;color:var(--ink);overflow-wrap:anywhere;word-break:keep-all;}
+.motto{margin:14px 0 0;font-family:var(--font-hand);font-size:clamp(18px,2.5vw,21px);line-height:1.5;color:var(--sky-text);overflow-wrap:anywhere;}
+.motto-mark{font-family:var(--font-display);opacity:.6;}
+.chron-card{padding:clamp(18px,2.6vw,24px);}
+.chron-list{list-style:none;margin:0;padding:0;display:grid;}
+.chron-item{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);}
+.chron-item:first-child{padding-top:2px;}
+.chron-item:last-child{border-bottom:0;padding-bottom:0;}
+.chron-year{font-family:var(--font-num);font-size:14px;font-weight:700;color:var(--sky-text);white-space:nowrap;line-height:1.7;}
+.chron-text{font-size:14.5px;line-height:1.6;color:var(--ink);overflow-wrap:anywhere;word-break:keep-all;}
+
+/* ───────── 02 오늘의 시간표 ───────── */
+.day-card{padding:clamp(16px,3vw,28px);}
+.day-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:18px;}
+.day-tab{
+  position:relative;min-height:46px;border-radius:14px;border:1px solid var(--line);
+  background:var(--paper-2);color:var(--ink-soft);font-weight:700;font-size:15px;
+  display:flex;align-items:center;justify-content:center;padding:0;transition:background .15s,color .15s,border-color .15s;
+}
+.day-tab.is-active{background:var(--btn-bg);border-color:var(--btn-bg);color:var(--btn-fg);box-shadow:0 10px 18px -12px rgba(3,105,161,.8);}
+.day-tab .today-dot{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--sky-deep);}
+.day-tab.is-active .today-dot{background:var(--btn-fg);}
+.day-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;}
+@media (min-width:840px){
+  .day-grid{grid-template-columns:minmax(0,330px) minmax(0,1fr);align-items:center;gap:36px;}
+}
+.chart-col{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0;}
+.chart-wrap{position:relative;width:min(280px,74vw);aspect-ratio:1/1;}
+.clock-svg{width:100%;height:100%;display:block;overflow:visible;}
+.clock-svg text{user-select:none;-webkit-user-select:none;}
+.clock-bezel{fill:var(--paper);stroke:var(--line-strong);stroke-width:2.2;}
+.clock-bezel-inner{fill:var(--paper-2);stroke:var(--line);stroke-width:1;}
+.clock-crown{fill:var(--line-strong);}
+.clock-ring{fill:none;stroke:var(--line);stroke-width:.8;opacity:.7;}
+.clock-tick{stroke:var(--line-strong);stroke-linecap:round;}
+.clock-tick.hour{stroke:var(--ink-faint);}
+.clock-tick.major{stroke:var(--sky-deep);}
+.clock-num{fill:var(--ink);font-family:var(--font-num);font-weight:700;}
+.clock-num.sub{fill:var(--ink-soft);font-weight:600;}
+.clock-band-track{fill:var(--pie-track);}
+.clock-sector{cursor:pointer;transition:opacity .15s,filter .15s;outline:none;}
+.clock-sector:hover,.clock-sector:focus-visible{filter:brightness(1.08) saturate(1.1);}
+.clock-sector:focus-visible{stroke:var(--ink);stroke-width:1.6;}
+.clock-sector.is-active{filter:brightness(1.1) saturate(1.15) drop-shadow(0 0 3px rgba(3,105,161,.45));}
+.clock-svg.has-active .clock-sector:not(.is-active){opacity:.32;}
+.clock-now-dot{fill:var(--sky-deep);}
+.clock-hand-hour{stroke:var(--ink);stroke-width:4.2;stroke-linecap:round;}
+.clock-hand-minute{stroke:var(--sky-deep);stroke-width:2.4;stroke-linecap:round;}
+.clock-hub{fill:var(--paper);stroke:var(--sky-deep);stroke-width:2.2;}
+.clock-hub-dot{fill:var(--sky-deep);}
+.clock-summary{
+  min-height:54px;width:min(100%,320px);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;text-align:center;padding:7px 14px;border-radius:14px;
+  background:var(--paper-2);border:1px solid var(--line);transition:border-color .15s,background .15s;
+}
+.clock-summary strong{font-family:var(--font-num);font-size:clamp(19px,4.6vw,24px);font-weight:700;line-height:1.2;color:var(--ink);letter-spacing:-.01em;}
+.clock-summary span{font-size:12.5px;color:var(--ink-soft);line-height:1.4;overflow-wrap:anywhere;}
+.clock-summary.is-detail{border-color:var(--sky-deep);background:var(--sky-soft);}
+.clock-summary.is-detail strong{font-size:clamp(17px,4.1vw,21px);color:var(--sky-text);}
+.chart-note{margin:0;font-size:12.5px;color:var(--ink-faint);text-align:center;line-height:1.5;max-width:320px;}
+.legend{list-style:none;margin:0;padding:0;display:grid;gap:10px;width:100%;}
+.legend-item{
+  display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px 12px;align-items:start;
+  padding:11px 13px;border-radius:14px;background:var(--paper-2);border:1px solid var(--line);
+  cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s;
+}
+.legend-item:hover{background:var(--paper-3);}
+.legend-item:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+.legend-item.is-active{border-color:var(--sky-deep);background:var(--sky-soft);box-shadow:0 0 0 2px var(--sky-ring);}
+.legend-dot{width:12px;height:12px;border-radius:4px;margin-top:5px;flex:0 0 auto;background:var(--sky);}
+.legend-main{min-width:0;}
+.legend-activity{display:block;font-weight:700;font-size:15px;color:var(--ink);overflow-wrap:anywhere;word-break:keep-all;line-height:1.45;}
+.legend-meta{display:block;font-size:13px;color:var(--ink-soft);margin-top:2px;overflow-wrap:anywhere;}
+.legend-memo{display:block;font-size:13px;color:var(--ink-faint);margin-top:2px;overflow-wrap:anywhere;}
+.legend-pct{font-family:var(--font-num);font-weight:700;font-size:18px;color:var(--sky-text);white-space:nowrap;line-height:1.5;}
+
+/* ───────── 03 생각 노트 ───────── */
+.filter-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;
+  border-radius:999px;border:1px solid var(--line-strong);background:var(--paper);
+  color:var(--ink-soft);font-size:14px;font-weight:700;white-space:nowrap;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.chip .chip-n{font-family:var(--font-num);font-weight:700;font-size:13px;opacity:.85;}
+.chip.is-active{background:var(--btn-bg);border-color:var(--btn-bg);color:var(--btn-fg);}
+.thought-list{display:grid;gap:14px;}
+.thought-card{padding:clamp(16px,2.6vw,24px);min-width:0;}
+.thought-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:6px;}
+.badge{
+  display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:999px;
+  font-size:12.5px;font-weight:800;letter-spacing:.01em;white-space:nowrap;
+}
+.badge[data-type="article"]{background:#e0f2fe;color:#075985;}
+.badge[data-type="movie"]{background:#e0e7ff;color:#3730a3;}
+.badge[data-type="drama"]{background:#ccfbf1;color:#115e59;}
+.badge[data-type="book"]{background:#fef3c7;color:#92400e;}
+.thought-date{font-family:var(--font-num);font-size:13.5px;font-weight:600;color:var(--ink-soft);}
+.stars{color:var(--star);letter-spacing:1px;font-size:14px;white-space:nowrap;}
+.star-num{font-size:12.5px;font-weight:700;color:var(--ink-soft);margin-left:2px;}
+.thought-acts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;}
+.thought-title{font-family:var(--font-display);font-size:clamp(18px,2.3vw,21px);font-weight:800;line-height:1.4;margin:2px 0 4px;color:var(--ink);overflow-wrap:anywhere;word-break:keep-all;}
+.thought-source{margin:0 0 6px;font-size:13.5px;color:var(--ink-soft);font-weight:600;overflow-wrap:anywhere;}
+.kw-row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px;}
+.kw{font-size:12.5px;font-weight:600;color:var(--sky-text);background:var(--sky-soft);padding:3px 9px;border-radius:999px;overflow-wrap:anywhere;}
+.thought-body{margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all;color:var(--ink);font-size:15.5px;line-height:1.78;}
+@media (prefers-color-scheme: dark){
+  .badge[data-type="article"]{background:rgba(56,189,248,.18);color:#bae6fd;}
+  .badge[data-type="movie"]{background:rgba(129,140,248,.20);color:#c7d2fe;}
+  .badge[data-type="drama"]{background:rgba(45,212,191,.18);color:#99f6e4;}
+  .badge[data-type="book"]{background:rgba(251,191,36,.18);color:#fde68a;}
+}
+
+/* ───────── 03 생각 노트 · 탭 게시판 ───────── */
+.note-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px;}
+.note-tab{
+  min-width:0;min-height:48px;padding:0 6px;border-radius:14px;border:1px solid var(--line);
+  background:var(--paper);color:var(--ink-soft);font-size:15px;font-weight:800;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  transition:background .15s,color .15s,border-color .15s,transform .12s;
+}
+.note-tab .chip-n{font-family:var(--font-num);font-size:13px;font-weight:700;opacity:.85;}
+.note-tab.is-active{background:var(--btn-bg);border-color:var(--btn-bg);color:var(--btn-fg);box-shadow:0 10px 18px -12px rgba(3,105,161,.8);}
+.note-tab:active{transform:scale(.98);}
+.thought-board-wrap{min-width:0;}
+.thought-board{
+  background:var(--paper);border:1px solid var(--line);border-radius:20px;
+  box-shadow:0 16px 36px -26px var(--shadow);overflow:hidden;min-width:0;
+}
+.board-head{
+  display:grid;grid-template-columns:46px minmax(0,1fr) 104px;gap:12px;align-items:center;
+  padding:11px 18px;background:var(--paper-2);border-bottom:1px solid var(--line);
+  font-size:12.5px;font-weight:800;color:var(--ink-faint);letter-spacing:.02em;
+}
+.board-head>span:first-child{text-align:center;}
+.board-head .board-head-side{text-align:right;}
+.board-list{list-style:none;margin:0;padding:0;}
+.board-row{
+  display:grid;grid-template-columns:46px minmax(0,1fr) 104px;gap:4px 12px;align-items:start;
+  padding:15px 18px;border-bottom:1px solid var(--line);cursor:pointer;min-width:0;transition:background .15s;
+}
+.board-row:hover{background:var(--paper-2);}
+.board-row:active{background:var(--paper-3);}
+.board-row:focus-visible{outline-offset:-2px;}
+.board-no{font-family:var(--font-num);font-size:15px;font-weight:700;color:var(--sky-text);text-align:center;line-height:1.7;}
+.board-main{min-width:0;}
+.board-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;}
+.board-title{font-family:var(--font-display);font-size:16.5px;font-weight:800;line-height:1.42;margin:0;color:var(--ink);overflow-wrap:anywhere;word-break:keep-all;}
+.board-meta{margin:4px 0 0;font-size:13px;color:var(--ink-soft);font-weight:600;overflow-wrap:anywhere;}
+.board-preview{margin:5px 0 0;font-size:13.5px;color:var(--ink-soft);line-height:1.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.board-side{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right;min-width:0;}
+.board-side .stars{font-size:13.5px;}
+.board-date{font-family:var(--font-num);font-size:12.5px;font-weight:600;color:var(--ink-faint);white-space:nowrap;}
+.pager{
+  display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;
+  padding:14px 12px;border-top:1px solid var(--line);background:var(--paper-2);
+}
+.pager button{
+  min-height:44px;min-width:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);
+  background:var(--paper);color:var(--ink-soft);font-size:14px;font-weight:700;
+}
+.pager button.is-current{background:var(--btn-bg);border-color:var(--btn-bg);color:var(--btn-fg);}
+.pager button:disabled{opacity:.4;cursor:default;}
+.pager-info{font-size:12.5px;color:var(--ink-faint);margin-left:4px;white-space:nowrap;}
+.thought-detail-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:10px;}
+.thought-detail-title{font-family:var(--font-display);font-size:clamp(21px,3.2vw,26px);font-weight:800;line-height:1.35;margin:0 0 6px;color:var(--ink);overflow-wrap:anywhere;word-break:keep-all;}
+.thought-detail-source{margin:0 0 4px;font-size:14px;color:var(--ink-soft);font-weight:600;overflow-wrap:anywhere;}
+.thought-detail-body{margin:14px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all;color:var(--ink);font-size:16px;line-height:1.85;}
+.thought-detail-acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:20px;padding-top:14px;border-top:1px solid var(--line);}
+@media (max-width:560px){
+  .note-tabs{gap:6px;}
+  .note-tab{min-height:46px;font-size:14.5px;gap:4px;}
+  .board-head{display:none;}
+  .board-row{grid-template-columns:28px minmax(0,1fr);padding:13px 14px;}
+  .board-no{text-align:left;font-size:13.5px;line-height:1.55;}
+  .board-title{font-size:15.5px;}
+  .board-side{grid-column:2;flex-direction:row;align-items:center;gap:8px;text-align:left;}
+  .pager-info{flex-basis:100%;text-align:center;margin-left:0;}
+}
+
+/* ───────── 04 일기 ───────── */
+.diary-list{display:grid;gap:14px;}
+.diary-card{padding:clamp(18px,2.6vw,26px);}
+.diary-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin-bottom:8px;}
+.diary-date{font-family:var(--font-num);font-size:15px;font-weight:700;color:var(--sky-text);}
+.diary-title{font-family:var(--font-display);font-size:19px;font-weight:800;margin:0;color:var(--ink);overflow-wrap:anywhere;}
+.diary-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all;line-height:1.82;font-size:15.5px;color:var(--ink);}
+
+/* ───────── 05 미디어과 대학 소식 ───────── */
+.news-updated{margin:-2px 0 12px;font-size:12.5px;color:var(--ink-faint);font-weight:600;overflow-wrap:anywhere;}
+.news-updated[hidden]{display:none;}
+.news-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;}
+@media (min-width:760px){ .news-grid{grid-template-columns:repeat(2,minmax(0,1fr));} }
+.news-card{
+  display:flex;flex-direction:column;gap:6px;padding:18px 20px;min-width:0;
+  background:var(--paper);border:1px solid var(--line);border-radius:18px;
+  text-decoration:none;color:inherit;
+  transition:border-color .15s,box-shadow .15s,transform .12s;
+}
+.news-card:hover{border-color:var(--line-strong);box-shadow:0 16px 30px -22px var(--shadow);}
+.news-card:active{transform:scale(.985);}
+.news-card.featured{grid-column:1/-1;}
+.news-meta{font-size:13px;color:var(--ink-soft);font-weight:600;overflow-wrap:anywhere;}
+.news-title{font-family:var(--font-display);font-size:17.5px;font-weight:800;line-height:1.42;margin:0;color:var(--ink);overflow-wrap:anywhere;word-break:keep-all;}
+.news-card.featured .news-title{font-size:clamp(19px,2.4vw,22px);}
+.news-sum{margin:0;font-size:14px;color:var(--ink-soft);line-height:1.62;overflow-wrap:anywhere;word-break:keep-all;}
+.news-open{margin-top:auto;padding-top:6px;font-size:13.5px;font-weight:800;color:var(--sky-text);display:inline-flex;align-items:center;gap:4px;}
+.news-open svg{flex:0 0 auto;}
+.news-more{display:flex;justify-content:center;margin-top:14px;}
+.news-more[hidden]{display:none;}
+.btn.is-loading .refresh-ico{animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ───────── 주간 시간표 관리 팝업 ───────── */
+.week-overview{border:1px solid var(--line);border-radius:16px;background:var(--paper-2);padding:12px 12px 10px;margin-bottom:14px;}
+.week-overview-title{font-size:14px;font-weight:800;color:var(--ink);margin:0 0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.week-overview-total{font-family:var(--font-num);font-size:13px;font-weight:700;color:var(--sky-text);white-space:nowrap;}
+.week-ov-list{list-style:none;margin:0;padding:0;display:grid;gap:4px;}
+.week-ov-row{
+  display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;
+  min-height:44px;padding:5px 10px;border-radius:10px;border:1px solid transparent;background:transparent;
+  text-align:left;color:var(--ink);
+}
+.week-ov-row:hover{border-color:var(--line);background:var(--paper);}
+.week-ov-row.is-active{border-color:var(--line-strong);background:var(--paper);}
+.week-ov-day{font-weight:800;font-size:14.5px;color:var(--sky-text);white-space:nowrap;}
+.week-ov-row.is-today .week-ov-day::after{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--sky-deep);margin-left:4px;vertical-align:middle;}
+.week-ov-bar{display:block;height:8px;border-radius:999px;background:var(--pie-track);overflow:hidden;position:relative;min-width:0;}
+.week-ov-bar i{display:block;height:100%;border-radius:999px;background:var(--sky);}
+.week-ov-meta{font-size:12.5px;color:var(--ink-soft);white-space:nowrap;font-variant-numeric:tabular-nums;}
+.week-day-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-bottom:14px;}
+.week-day-tabs .day-tab{min-height:44px;border-radius:12px;font-size:14px;}
+.week-day-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px;}
+.week-day-title{font-size:15px;font-weight:800;color:var(--ink);margin:0;}
+.week-day-total{font-size:12.5px;color:var(--ink-soft);font-weight:600;margin:2px 0 0;line-height:1.5;}
+.copy-panel{border:1px dashed var(--line-strong);border-radius:14px;background:var(--sky-soft);padding:12px;margin-bottom:12px;}
+.copy-panel-title{margin:0 0 8px;font-size:14px;font-weight:800;color:var(--ink);line-height:1.5;word-break:keep-all;}
+.copy-days{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+.copy-day{min-height:44px;min-width:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line-strong);background:var(--paper);color:var(--ink-soft);font-size:14px;font-weight:800;}
+.copy-day[aria-pressed="true"]{background:var(--btn-bg);border-color:var(--btn-bg);color:var(--btn-fg);}
+.copy-panel-acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;}
+.week-item-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;}
+.week-item-time{font-family:var(--font-num);font-size:13.5px;font-weight:700;color:var(--sky-text);white-space:nowrap;}
+
+/* ───────── 06 자주 가는 사이트 ───────── */
+.link-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;}
+@media (min-width:620px){ .link-grid{grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media (min-width:960px){ .link-grid{grid-template-columns:repeat(3,minmax(0,1fr));} }
+.link-card{
+  display:flex;flex-direction:column;gap:4px;padding:18px;min-width:0;
+  text-decoration:none;color:inherit;transition:border-color .15s,box-shadow .15s,transform .12s;
+}
+.link-card:hover{border-color:var(--line-strong);box-shadow:0 18px 30px -22px var(--shadow);}
+.link-card:active{transform:scale(.985);}
+.link-cat{align-self:flex-start;font-size:12px;font-weight:800;color:var(--sky-text);background:var(--sky-soft);padding:3px 9px;border-radius:999px;margin-bottom:4px;}
+.link-name{font-family:var(--font-display);font-size:17.5px;font-weight:800;margin:0;line-height:1.38;color:var(--ink);overflow-wrap:anywhere;}
+.link-memo{margin:2px 0 0;font-size:13.5px;color:var(--ink-soft);line-height:1.55;overflow-wrap:anywhere;}
+.link-domain{margin-top:8px;font-size:12.5px;color:var(--ink-faint);overflow-wrap:anywhere;}
+
+/* ───────── 07 방명록 ───────── */
+.guest-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;}
+@media (min-width:880px){ .guest-grid{grid-template-columns:minmax(0,380px) minmax(0,1fr);align-items:start;} }
+.guest-form{padding:20px;display:grid;gap:12px;}
+.guest-form .field-label{font-size:13.5px;font-weight:700;color:var(--ink-soft);}
+.guest-form-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.counter{font-size:12.5px;color:var(--ink-faint);font-variant-numeric:tabular-nums;}
+.guest-list{list-style:none;margin:0;padding:0;display:grid;gap:10px;min-width:0;}
+.guest-item{padding:16px 18px;border-radius:16px;background:var(--paper);border:1px solid var(--line);min-width:0;}
+.guest-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:4px;}
+.guest-name{font-size:15px;font-weight:800;color:var(--ink);}
+.guest-date{font-family:var(--font-num);font-size:12.5px;color:var(--ink-faint);}
+.guest-top .btn{margin-left:auto;}
+.guest-text{margin:0;font-size:15px;line-height:1.68;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all;color:var(--ink);}
+.viewonly-note{margin:0;padding:18px;border-radius:16px;border:1px dashed var(--line-strong);background:var(--paper-2);color:var(--ink-soft);font-size:14px;}
+
+/* ───────── 바닥글 ───────── */
+.site-foot{
+  margin-top:60px;padding:26px clamp(16px,4vw,36px) calc(30px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line);color:var(--ink-faint);font-size:13px;text-align:center;line-height:1.8;
+}
+.site-foot .foot-hand{font-family:var(--font-hand);font-size:17px;color:var(--sky-text);display:block;margin-bottom:2px;}
+
+/* ───────── 버튼 · 입력 ───────── */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;padding:0 16px;border-radius:999px;border:1px solid transparent;
+  font-size:14.5px;font-weight:700;line-height:1;white-space:nowrap;
+  background:transparent;color:var(--ink);
+  transition:transform .12s ease,background .15s,border-color .15s,box-shadow .15s;
+}
+.btn:active{transform:scale(.96);}
+.btn.primary{background:var(--btn-bg);color:var(--btn-fg);box-shadow:0 8px 18px -10px rgba(3,105,161,.7);}
+.btn.primary:hover{background:var(--btn-bg-h);}
+.btn.soft{background:var(--sky-soft);color:var(--sky-text);border-color:var(--line-strong);}
+.btn.ghost{background:var(--paper);border-color:var(--line-strong);color:var(--ink-soft);}
+.btn.ghost:hover{border-color:var(--sky-deep);color:var(--sky-text);}
+.btn.xs{min-height:44px;padding:0 12px;font-size:13px;}
+.btn.danger{color:var(--danger);border-color:var(--danger-line);}
+.btn.sm{min-height:44px;padding:0 14px;font-size:13.5px;}
+
+input:not([type=checkbox]):not([type=radio]),select,textarea{
+  width:100%;min-height:46px;padding:10px 13px;border-radius:12px;
+  border:1px solid var(--line-strong);background:var(--field);color:var(--ink);
+  font-size:15px;line-height:1.45;transition:border-color .15s,box-shadow .15s;
+}
+textarea{min-height:92px;resize:vertical;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sky-deep);box-shadow:0 0 0 3px var(--sky-ring);}
+select{
+  padding-right:36px;background-repeat:no-repeat;background-position:right 12px center;background-size:12px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%235b7b99' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.field{display:grid;gap:6px;min-width:0;margin:0;}
+.field>span:first-child,.field-label{font-size:13.5px;font-weight:700;color:var(--ink-soft);}
+.field-hint,.field small{font-weight:500;font-size:12.5px;color:var(--ink-faint);}
+fieldset.field{border:0;padding:0;}
+.form{display:grid;gap:14px;}
+.form-2{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);}
+@media (min-width:480px){ .form-2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);} }
+.form-err{margin:0;font-size:13.5px;font-weight:700;color:var(--danger);}
+.form-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:2px;}
+input.nudge,textarea.nudge,.nudge{border-color:#dc2626 !important;animation:nudge .4s ease;}
+@keyframes nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}50%{transform:translateX(4px)}75%{transform:translateX(-3px)}}
+
+/* ───────── 생각 모달 ───────── */
+.layer{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;}
+.layer-backdrop{position:absolute;inset:0;background:rgba(8,30,52,.52);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);}
+.modal{
+  position:relative;z-index:1;width:min(560px,100%);max-height:min(90dvh,920px);
+  display:flex;flex-direction:column;overflow:hidden;
+  background:var(--paper);border:1px solid var(--line-strong);border-radius:24px;
+  box-shadow:0 30px 60px -24px rgba(8,30,52,.5);
+  animation:pop .18s ease;
+}
+.modal.admin-modal{width:min(720px,100%);}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.985);}to{opacity:1;transform:none;}}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px 14px;border-bottom:1px solid var(--line);flex:0 0 auto;}
+.modal-head h2{font-family:var(--font-display);font-size:21px;font-weight:800;margin:0;line-height:1.3;color:var(--ink);}
+.modal-sub{margin:4px 0 0;font-size:13px;color:var(--ink-soft);line-height:1.5;}
+.modal-body{padding:18px 20px 22px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;flex:1 1 auto;}
+@media (max-width:600px){
+  .layer{padding:0;}
+  .modal{width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:0;}
+  .modal-head{padding:calc(14px + env(safe-area-inset-top)) 16px 12px;}
+  .modal-body{padding:16px 16px calc(24px + env(safe-area-inset-bottom));}
+}
+.icon-btn{
+  flex:0 0 auto;width:44px;height:44px;border-radius:999px;border:1px solid var(--line);
+  background:var(--paper-2);display:inline-flex;align-items:center;justify-content:center;color:var(--ink-soft);
+}
+
+/* ───────── 관리자 잠금 화면 ───────── */
+.lock-view{display:grid;gap:12px;justify-items:center;text-align:center;padding:6px 4px 4px;}
+.lock-big{color:var(--sky-deep);}
+.lock-lead{margin:0;font-family:var(--font-display);font-size:18px;font-weight:800;color:var(--ink);}
+.lock-desc{margin:0;font-size:14px;color:var(--ink-soft);line-height:1.65;max-width:30em;word-break:keep-all;}
+.pin-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;width:min(300px,100%);margin-top:2px;}
+.pin-form input{text-align:center;font-size:20px;font-weight:800;letter-spacing:.28em;padding-left:calc(13px + .28em);}
+.pin-hint{margin:0;font-size:12.5px;color:var(--ink-faint);line-height:1.55;}
+.pin-hint strong{color:var(--sky-text);font-weight:800;}
+
+/* ───────── 관리자 패널 ───────── */
+.admin-top{display:flex;align-items:center;gap:8px;margin-bottom:14px;}
+.admin-tabs{display:flex;gap:6px;overflow-x:auto;flex:1 1 auto;min-width:0;padding-bottom:2px;scrollbar-width:none;}
+.admin-tabs::-webkit-scrollbar{display:none;}
+.admin-tab{
+  flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:999px;
+  border:1px solid var(--line);background:var(--paper-2);color:var(--ink-soft);
+  font-size:13.5px;font-weight:700;white-space:nowrap;
+}
+.admin-tab.is-active{background:var(--btn-bg);color:var(--btn-fg);border-color:var(--btn-bg);}
+#adminLockBtn{flex:0 0 auto;}
+.admin-note{margin:0 0 12px;font-size:13.5px;color:var(--ink-soft);line-height:1.6;background:var(--paper-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;word-break:keep-all;}
+.admin-day-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-bottom:14px;}
+.admin-day-row .day-tab{min-height:44px;border-radius:12px;font-size:14px;}
+.admin-form{
+  display:grid;gap:12px;padding:14px;margin-bottom:16px;
+  border:1px solid var(--line);border-radius:16px;background:var(--paper-2);
+}
+.admin-form-title{font-size:15px;font-weight:800;margin:0;color:var(--ink);}
+.admin-grid{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);}
+@media (min-width:520px){
+  .admin-grid.g2{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .admin-grid.g3{grid-template-columns:repeat(3,minmax(0,1fr));}
+}
+.dur-hint{margin:0;font-size:12.5px;color:var(--ink-soft);font-weight:600;}
+.admin-list{display:grid;gap:8px;}
+.admin-list-title{font-size:14px;font-weight:800;color:var(--ink-soft);margin:2px 0 2px;}
+.admin-item{
+  display:grid;grid-template-columns:12px minmax(0,1fr);gap:4px 10px;align-items:start;
+  padding:11px 12px;border:1px solid var(--line);border-radius:14px;background:var(--paper);min-width:0;
+}
+.admin-item.single{grid-template-columns:minmax(0,1fr);}
+.admin-item-main{min-width:0;}
+.admin-item-title{display:block;font-size:14.5px;font-weight:700;color:var(--ink);overflow-wrap:anywhere;line-height:1.45;}
+.admin-item-meta{display:block;font-size:12.5px;color:var(--ink-soft);margin-top:2px;overflow-wrap:anywhere;line-height:1.55;}
+.admin-item-acts{grid-column:2;display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;}
+.admin-item.single .admin-item-acts{grid-column:1;}
+
+/* ───────── 선택 칩 · 별점 ───────── */
+.seg{display:flex;flex-wrap:wrap;gap:6px;}
+.seg>button{
+  min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line-strong);
+  background:var(--paper);color:var(--ink-soft);font-size:14px;font-weight:700;
+}
+.seg>button[aria-checked="true"]{background:var(--btn-bg);border-color:var(--btn-bg);color:var(--btn-fg);}
+.star-pick{display:flex;align-items:center;gap:2px;flex-wrap:wrap;}
+.star-pick button{
+  width:44px;height:44px;border:0;background:transparent;border-radius:12px;
+  font-size:25px;line-height:1;color:var(--line-strong);
+  display:inline-flex;align-items:center;justify-content:center;padding:0;
+}
+.star-pick button.on{color:var(--star);}
+.star-pick .star-val{margin-left:6px;font-size:13.5px;font-weight:700;color:var(--ink-soft);}
+
+/* ───────── 알림 토스트 ───────── */
+.toast{
+  position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));z-index:90;
+  display:flex;align-items:center;gap:10px;max-width:calc(100vw - 28px);
+  padding:10px 12px 10px 16px;border-radius:16px;background:var(--toast-bg);color:var(--toast-fg);
+  font-size:14px;font-weight:600;box-shadow:0 16px 30px -12px rgba(0,0,0,.4);
+  transform:translate(-50%,12px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;}
+.toast button{
+  flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:12px;border:0;
+  background:var(--toast-btn-bg);color:var(--toast-btn-fg);font-weight:800;font-size:13px;
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important;}
+  html{scroll-behavior:auto;}
+}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="mast-issue">
+    <span class="issue-vol">VOL. 03</span>
+    <span class="issue-dot" aria-hidden="true">·</span>
+    <span id="todayText">오늘</span>
+    <span class="viewonly-chip" id="viewOnlyChip" hidden>보기 전용</span>
+  </div>
+  <div class="mast-main">
+    <div class="mast-text">
+      <span class="mast-kicker">열여덟 살, 미디어로 세상을 읽는 연습</span>
+      <h1 class="mast-title">열여덟의 <em>미디어</em> 노트</h1>
+      <p class="mast-sub">미디어커뮤니케이션 · 언론정보 · 영상콘텐츠를 꿈꾸는 예비 미디어과 학생의 기록</p>
+      <div class="mast-meta">
+        <button class="btn soft sm admin-chip view-only-hide" type="button" data-admin-open="last" aria-label="관리자 모드 열기">
+          <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span class="admin-open-label">관리자</span>
+        </button>
+      </div>
+    </div>
+    <svg class="mast-art" viewBox="0 0 260 200" role="img" aria-label="방송탑에서 퍼지는 전파와 펼친 노트 그림">
+      <defs>
+        <linearGradient id="skyG" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#bae6fd"/><stop offset=".55" stop-color="#7dd3fc"/><stop offset="1" stop-color="#60a5fa"/>
+        </linearGradient>
+        <linearGradient id="pageG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e0f2fe"/>
+        </linearGradient>
+        <linearGradient id="sunG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fef3c7"/><stop offset="1" stop-color="#fcd34d"/>
+        </linearGradient>
+      </defs>
+      <circle cx="150" cy="98" r="88" fill="url(#skyG)" opacity=".36"/>
+      <circle cx="86" cy="140" r="52" fill="#bae6fd" opacity=".28"/>
+      <ellipse cx="52" cy="42" rx="30" ry="10" fill="#ffffff" opacity=".82"/>
+      <ellipse cx="76" cy="34" rx="18" ry="9" fill="#ffffff" opacity=".82"/>
+      <circle cx="208" cy="46" r="17" fill="url(#sunG)"/>
+      <g fill="none" stroke="#0369a1" stroke-linecap="round">
+        <path d="M68 46A26 26 0 0 1 94 72" stroke-width="3.4" opacity=".8"/>
+        <path d="M68 26A46 46 0 0 1 114 72" stroke-width="3.4" opacity=".52"/>
+        <path d="M68 6A66 66 0 0 1 134 72" stroke-width="3.4" opacity=".32"/>
+      </g>
+      <g fill="none" stroke="#0c4a6e" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M56 158 68 80 80 158" stroke-width="2.6"/>
+        <path d="M62 120H74M59 140H77" stroke-width="2.2"/>
+        <path d="M48 158H88" stroke="#0369a1" stroke-width="2.6"/>
+      </g>
+      <circle cx="68" cy="76" r="4.5" fill="#0369a1"/>
+      <g transform="rotate(-7 176 156)">
+        <path d="M108 148Q134 138 162 148L162 182Q134 172 108 182Z" fill="url(#pageG)" stroke="#93c5fd" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M162 148Q190 138 216 148L216 182Q190 172 162 182Z" fill="url(#pageG)" stroke="#93c5fd" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M162 148V182" stroke="#93c5fd" stroke-width="1.6"/>
+        <g fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round">
+          <path d="M118 156Q134 150 152 156"/><path d="M118 163Q134 157 152 163"/><path d="M118 170Q134 164 152 170"/>
+          <path d="M172 156Q190 150 206 156"/><path d="M172 163Q190 157 206 163"/><path d="M172 170Q190 164 202 170"/>
+        </g>
+      </g>
+      <circle cx="178" cy="112" r="3" fill="#38bdf8" opacity=".8"/>
+      <circle cx="200" cy="122" r="2" fill="#38bdf8" opacity=".6"/>
+      <circle cx="96" cy="104" r="2.4" fill="#38bdf8" opacity=".7"/>
+    </svg>
+  </div>
+</header>
+
+<nav class="toc" id="toc" aria-label="차례">
+  <div class="toc-inner">
+    <a href="#about">소개</a>
+    <a href="#day">시간표</a>
+    <a href="#notes">생각 노트</a>
+    <a href="#diary">일기</a>
+    <a href="#news">대학 소식</a>
+    <a href="#links">자주 가는 사이트</a>
+    <a href="#guest">방명록</a>
+    <button class="toc-admin view-only-hide" type="button" data-admin-open="last" aria-label="관리자 모드 열기">
+      <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="admin-open-label">관리자</span>
+    </button>
+  </div>
+</nav>
+
+<main id="main">
+  <!-- 01 소개 -->
+  <section id="about" class="section wrap" aria-labelledby="aboutTitle">
+    <header class="sec-head">
+      <div>
+        <h2 id="aboutTitle"><span class="sec-no">01</span>소개</h2>
+        <p class="sec-desc">수능까지 남은 날과, 지금까지 걸어온 길을 적어 두었어요.</p>
+      </div>
+    </header>
+    <div class="about-grid">
+      <div class="about-left">
+        <div class="dday-card" aria-label="수능 디데이">
+          <div class="dday-head">
+            <span class="dday-cap" id="ddayCap">2028학년도 대학수학능력시험까지</span>
+            <span class="dday-sub" id="ddaySub">2027년 11월 18일 목요일</span>
+          </div>
+          <div class="dday-num"><span class="dday-pre" id="ddayPre">D-</span><strong id="ddayNum">333</strong></div>
+          <p class="dday-goal"><span class="dday-goal-tag">목표</span><span id="ddayGoal">서울권 대학 미디어커뮤니케이션 · 언론정보 · 영상콘텐츠</span></p>
+        </div>
+        <article class="card profile-card">
+          <h3 class="card-title">이런 사람이에요</h3>
+          <p class="profile-intro" id="introText"></p>
+          <p class="motto"><span class="motto-mark" aria-hidden="true">“</span><span id="mottoText"></span><span class="motto-mark" aria-hidden="true">”</span></p>
+        </article>
+      </div>
+      <article class="card chron-card">
+        <h3 class="card-title">연보</h3>
+        <ol class="chron-list" id="chronList"></ol>
+      </article>
+    </div>
+  </section>
+
+  <!-- 02 오늘의 시간표 -->
+  <section id="day" class="section wrap" aria-labelledby="dayTitle">
+    <header class="sec-head">
+      <div>
+        <h2 id="dayTitle"><span class="sec-no">02</span>오늘의 시간표</h2>
+        <p class="sec-desc">요일을 고르면 그날의 일정이 24시간 아날로그 시계 모양 그래프로 한눈에 보여요. 일정 등록과 수정은 ‘주간 시간표 관리’에서 해요.</p>
+      </div>
+      <button id="weekManageBtn" class="btn primary view-only-hide" type="button" aria-haspopup="dialog">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        주간 시간표 관리
+      </button>
+    </header>
+    <div class="card day-card">
+      <div class="day-tabs" id="dayTabs" role="tablist" aria-label="요일 선택"></div>
+      <div class="day-grid">
+        <div class="chart-col">
+          <div class="chart-wrap">
+            <svg id="clockSvg" class="clock-svg" viewBox="0 0 240 240" role="img" aria-label="24시간 아날로그 시계 모양 일정 그래프"></svg>
+          </div>
+          <div class="clock-summary" id="clockSummary" aria-live="polite">
+            <strong id="pieTotal">0분</strong>
+            <span id="pieSub">등록된 일정이 없어요</span>
+          </div>
+          <p class="chart-note" id="clockNote">24시간 시계판에 일정을 실제 시작·종료 시각 자리에 놓았어요. 가운데 바늘과 가장자리 점은 지금 시각을 가리키고, 일정을 누르면 자세한 시간이 보여요.</p>
+        </div>
+        <div class="legend-col">
+          <ul class="legend" id="dayLegend" aria-label="그날의 일정 목록"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 생각 노트 -->
+  <section id="notes" class="section wrap" aria-labelledby="notesTitle">
+    <header class="sec-head">
+      <div>
+        <h2 id="notesTitle"><span class="sec-no">03</span>생각 노트</h2>
+        <p class="sec-desc">기사 · 영화 · 드라마 · 도서를 보고 든 생각을 탭별 게시판으로 정리해 두었어요. 글을 누르면 전체 감상평을 볼 수 있어요.</p>
+      </div>
+      <button id="addThoughtBtn" class="btn primary view-only-hide" type="button">＋ 새 생각 쓰기</button>
+    </header>
+    <div class="note-tabs" id="thoughtTabs" role="tablist" aria-label="생각 노트 분류"></div>
+    <div id="thoughtBoard" class="thought-board-wrap"></div>
+  </section>
+
+  <!-- 04 일기 -->
+  <section id="diary" class="section wrap" aria-labelledby="diaryTitle">
+    <header class="sec-head">
+      <div>
+        <h2 id="diaryTitle"><span class="sec-no">04</span>일기</h2>
+        <p class="sec-desc">하루를 한 쪽씩 적어 두었어요. 일기는 관리자 모드에서만 쓰고 고칠 수 있어요.</p>
+      </div>
+      <button class="btn soft view-only-hide" type="button" data-admin-open="diary">일기 쓰기 · 관리자</button>
+    </header>
+    <div id="diaryList" class="diary-list"></div>
+  </section>
+
+  <!-- 05 미디어과 대학 소식 -->
+  <section id="news" class="section wrap" aria-labelledby="newsTitle">
+    <header class="sec-head">
+      <div>
+        <h2 id="newsTitle"><span class="sec-no">05</span>미디어과 대학 소식</h2>
+        <p class="sec-desc">미디어과 진학을 준비하며 읽어 둘 서울·수도권 대학 미디어 관련 기사예요. 최신 뉴스를 하루 두 번(오전 8시·오후 8시) 자동으로 모아 오고, 카드를 누르면 원문이 새 탭에서 열려요.</p>
+      </div>
+      <button id="refreshNewsBtn" class="btn soft view-only-hide" type="button">
+        <svg class="refresh-ico" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-3.6M4 4v4h4M4 13a8 8 0 0 0 14.6 3.6M20 20v-4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="refresh-label">최신 뉴스 새로 불러오기</span>
+      </button>
+    </header>
+    <p class="news-updated" id="newsUpdated" hidden></p>
+    <div class="news-grid" id="newsGrid"></div>
+    <div class="news-more" id="newsMoreWrap" hidden>
+      <button id="newsMoreBtn" class="btn ghost" type="button"></button>
+    </div>
+  </section>
+
+  <!-- 06 자주 가는 사이트 -->
+  <section id="links" class="section wrap" aria-labelledby="linksTitle">
+    <header class="sec-head">
+      <div>
+        <h2 id="linksTitle"><span class="sec-no">06</span>자주 가는 사이트</h2>
+        <p class="sec-desc">입시 정보와 미디어 공부에 자주 찾는 곳을 모아 두었어요.</p>
+      </div>
+      <button class="btn soft view-only-hide" type="button" data-admin-open="links">링크 편집 · 관리자</button>
+    </header>
+    <div id="linkGrid" class="link-grid"></div>
+  </section>
+
+  <!-- 07 방명록 -->
+  <section id="guest" class="section wrap" aria-labelledby="guestTitle">
+    <header class="sec-head">
+      <div>
+        <h2 id="guestTitle"><span class="sec-no">07</span>방명록</h2>
+        <p class="sec-desc">짧은 응원 한마디를 남겨 주세요.</p>
+      </div>
+    </header>
+    <div class="guest-grid">
+      <form id="guestForm" class="card guest-form" novalidate>
+        <label class="field">
+          <span class="field-label">닉네임</span>
+          <input id="guestName" type="text" maxlength="20" placeholder="예: 지우" autocomplete="nickname">
+        </label>
+        <label class="field">
+          <span class="field-label">응원 한마디</span>
+          <textarea id="guestText" rows="3" maxlength="300" placeholder="짧은 한마디를 남겨 주세요. (최대 300자)"></textarea>
+        </label>
+        <div class="guest-form-actions">
+          <span class="counter" id="guestCount">0 / 300</span>
+          <button class="btn primary" type="submit">방명록 남기기</button>
+        </div>
+      </form>
+      <p class="viewonly-note" id="guestViewOnlyNote" hidden>지금은 보기 전용 화면이라 방명록을 남길 수 없어요. 주소 끝의 ?view=only 를 빼고 다시 열면 남길 수 있어요.</p>
+      <ul class="guest-list" id="guestList"></ul>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <span class="foot-hand">천천히, 내 문장으로.</span>
+  열여덟의 미디어 노트 · 미디어로 세상을 읽는 연습
+</footer>
+
+<!-- 생각 등록/수정 모달 -->
+<div class="layer" id="thoughtLayer" hidden>
+  <div class="layer-backdrop" data-close="thoughtLayer"></div>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="thoughtModalTitle">
+    <header class="modal-head">
+      <div>
+        <h2 id="thoughtModalTitle">생각 남기기</h2>
+        <p class="modal-sub">기사 · 영화 · 드라마 · 도서를 보고 든 생각을 자유롭게 적어 보세요.</p>
+      </div>
+      <button class="icon-btn" type="button" data-close="thoughtLayer" aria-label="닫기">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="modal-body">
+      <form id="thoughtForm" class="form" novalidate>
+        <div class="field">
+          <span id="thTypeLabel">분류</span>
+          <div class="seg" id="thTypeSeg" role="radiogroup" aria-labelledby="thTypeLabel"></div>
+        </div>
+        <label class="field">
+          <span>제목</span>
+          <input id="thTitle" type="text" maxlength="80" placeholder="예: 트루먼 쇼">
+        </label>
+        <div class="form-2">
+          <label class="field">
+            <span id="thSourceLabel">매체</span>
+            <input id="thSource" type="text" maxlength="60" placeholder="예: 미디어 리터러시 칼럼">
+          </label>
+          <label class="field">
+            <span>날짜</span>
+            <input id="thDate" type="date">
+          </label>
+        </div>
+        <div class="field">
+          <span id="thRatingLabel">별점</span>
+          <div class="star-pick" id="thStars" role="radiogroup" aria-labelledby="thRatingLabel"></div>
+        </div>
+        <label class="field">
+          <span>키워드 <small>쉼표로 구분</small></span>
+          <input id="thKeywords" type="text" maxlength="80" placeholder="예: 알고리즘, 필터버블, 뉴스 리터러시">
+        </label>
+        <label class="field">
+          <span>내 생각</span>
+          <textarea id="thThought" rows="6" maxlength="2000" placeholder="보고 든 생각을 자유롭게 적어 보세요."></textarea>
+        </label>
+        <p class="form-err" id="thErr" role="alert" hidden></p>
+        <div class="form-actions">
+          <button type="button" class="btn ghost" data-close="thoughtLayer">취소</button>
+          <button type="submit" class="btn primary" id="thSubmit">생각 저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 생각 자세히 보기 모달 -->
+<div class="layer" id="thoughtViewLayer" hidden>
+  <div class="layer-backdrop" data-close="thoughtViewLayer"></div>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="thoughtViewTitle">
+    <header class="modal-head">
+      <div>
+        <h2 id="thoughtViewTitle">생각 자세히 보기</h2>
+        <p class="modal-sub">전체 감상평과 키워드를 읽고, 바로 고치거나 지울 수 있어요.</p>
+      </div>
+      <button class="icon-btn" type="button" data-close="thoughtViewLayer" aria-label="닫기">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="modal-body" id="thoughtViewBody"></div>
+  </div>
+</div>
+
+<!-- 주간 시간표 관리 팝업 -->
+<div class="layer" id="weekLayer" hidden>
+  <div class="layer-backdrop" data-close="weekLayer"></div>
+  <div class="modal admin-modal week-modal" role="dialog" aria-modal="true" aria-labelledby="weekTitle">
+    <header class="modal-head">
+      <div>
+        <h2 id="weekTitle">주간 시간표 관리</h2>
+        <p class="modal-sub">요일을 골라 일정을 추가·수정·삭제하고, 다른 요일로 복사할 수 있어요. 저장하면 오늘의 시간표 아날로그 시계 그래프에 바로 반영돼요.</p>
+      </div>
+      <button class="icon-btn" type="button" data-close="weekLayer" aria-label="닫기">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="modal-body" id="weekBody"></div>
+  </div>
+</div>
+
+<!-- 관리자 모달 -->
+<div class="layer" id="adminLayer" hidden>
+  <div class="layer-backdrop" data-close="adminLayer"></div>
+  <div class="modal admin-modal" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+    <header class="modal-head">
+      <div>
+        <h2 id="adminTitle">관리자</h2>
+        <p class="modal-sub" id="adminSub">PIN을 입력하면 관리자 모드가 열려요.</p>
+      </div>
+      <button class="icon-btn" type="button" data-close="adminLayer" aria-label="닫기">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="modal-body">
+      <div id="adminLockView" class="lock-view">
+        <svg class="lock-big" width="54" height="54" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="15.6" r="1.6" fill="currentColor"/></svg>
+        <p class="lock-lead" id="adminLockLead">이 홈페이지는 나만 고칠 수 있어요.</p>
+        <p class="lock-desc">PIN을 넣으면 주간 일정 · 일기 · 자주 가는 사이트 · 대학 소식을 이 창에서 바로 등록하고 고칠 수 있어요.</p>
+        <form id="pinForm" class="pin-form" novalidate>
+          <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="PIN" aria-label="관리자 PIN">
+          <button class="btn primary" type="submit">열기</button>
+        </form>
+        <p class="pin-hint" id="pinHint"></p>
+        <p class="form-err" id="pinErr" role="alert" hidden>PIN이 맞지 않아요. 다시 입력해 주세요.</p>
+      </div>
+      <div id="adminViewOnly" hidden>
+        <p class="lock-desc">지금은 보기 전용 화면이에요. 주소 끝의 ?view=only 를 빼고 다시 열면 수정과 관리를 할 수 있어요.</p>
+      </div>
+      <div id="adminPanel" hidden>
+        <div class="admin-top">
+          <div class="admin-tabs" id="adminTabs" role="tablist" aria-label="관리자 메뉴"></div>
+          <button class="btn ghost sm" id="adminLockBtn" type="button" aria-label="관리자 잠금">잠금</button>
+        </div>
+        <div id="adminBody"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span id="toastMsg"></span>
+  <button id="toastUndo" type="button" hidden>되돌리기</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ───────── 기본 상수 ───────── */
+  const KEY = 'media_home_v3.';
+  /* 보기 전용 판별: 주소의 ?view=only로 시작하고, init()에서 서버 연결 실패가 확인돼도 켜진다. */
+  let VIEW_ONLY = (function () {
+    try { return new URLSearchParams(location.search).get('view') === 'only'; } catch (e) { return false; }
+  })();
+  let VIEW_ONLY_DETECTED = VIEW_ONLY ? 'url' : '';
+  /* 로컬의 홈페이지 파일(file:)은 서버가 없는 게 정상이라 보기 전용으로 바꾸지 않는다. 웹(http/https) 페이지만 서버 연결로 판별한다. */
+  let IS_WEB_PAGE = (function () {
+    try { return location.protocol === 'http:' || location.protocol === 'https:'; } catch (e) { return false; }
+  })();
+  const $ = function (s, r) { return (r || document).querySelector(s); };
+  const $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  const pad2 = function (n) { return String(n).padStart(2, '0'); };
+  const uid = function (p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); };
+  const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+  const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0]; /* 월 ~ 일 */
+  const EXAM = Date.UTC(2027, 10, 18); /* 2028학년도 대수능: 2027-11-18 (목) */
+  const PIN_DEFAULT = '0519';
+
+  const CATS = [
+    { key: 'study', label: '수능 공부', color: '#3b82f6' },
+    { key: 'admission', label: '입시·진학 준비', color: '#0ea5e9' },
+    { key: 'media', label: '미디어 활동', color: '#6366f1' },
+    { key: 'watch', label: '콘텐츠 감상', color: '#14b8a6' },
+    { key: 'rest', label: '휴식·충전', color: '#f59e0b' },
+    { key: 'daily', label: '학교·일상', color: '#94a3b8' }
+  ];
+  const CAT_MAP = {};
+  CATS.forEach(function (c) { CAT_MAP[c.key] = c; });
+
+  const NOTE_TYPES = [
+    { key: 'article', label: '기사', sourceLabel: '언론사 · 매체', ph: '예: 미디어 리터러시 칼럼' },
+    { key: 'movie', label: '영화', sourceLabel: '감독 · 개봉 연도', ph: '예: 피터 위어, 1998' },
+    { key: 'drama', label: '드라마', sourceLabel: '방송사 · 플랫폼', ph: '예: tvN, 2022' },
+    { key: 'book', label: '도서', sourceLabel: '저자 · 출판사', ph: '예: 한강, 문학동네' }
+  ];
+  const NOTE_MAP = {};
+  NOTE_TYPES.forEach(function (t) { NOTE_MAP[t.key] = t; });
+
+  const LINK_CATS = ['입시', '뉴스·언론', '공부·자료', '기타'];
+  const ADMIN_TABS = [
+    ['schedule', '주간 일정'], ['diary', '일기'], ['links', '자주 가는 사이트'],
+    ['news', '대학 소식'], ['guest', '방명록'], ['profile', '소개·설정']
+  ];
+
+  const DEFAULTS = {
+    intro: '열여덟 살, 서울권 대학의 미디어커뮤니케이션 · 언론정보 · 영상콘텐츠 학과를 꿈꾸는 예비 고3입니다. 좋아하는 기사는 세 번 읽고, 좋아하는 영화는 마지막 장면부터 다시 봅니다. 세상에 꼭 필요한 이야기를 정확하게 전하는 사람이 되고 싶어요.',
+    motto: '보여 주는 것을 그대로 믿지 말고, 그 너머의 이야기를 쓰는 사람이 되자.'
+  };
+
+  /* ───────── 한국 시간 기준 날짜 도구 ───────── */
+  function kst() { return new Date(Date.now() + 9 * 3600 * 1000); }
+  function dateStr(d) { d = d || kst(); return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()); }
+  function todayLong() {
+    const d = kst();
+    return d.getUTCFullYear() + '년 ' + (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일 ' + WEEK[d.getUTCDay()] + '요일';
+  }
+  function fmtKo(s) {
+    if (!s) return '';
+    const p = String(s).split('-').map(Number);
+    if (p.length < 3 || !p[0] || !p[1] || !p[2]) return String(s);
+    const dt = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+    const now = kst();
+    const year = (p[0] === now.getUTCFullYear()) ? '' : p[0] + '년 ';
+    return year + p[1] + '월 ' + p[2] + '일 ' + WEEK[dt.getUTCDay()] + '요일';
+  }
+  function fmtDot(s) {
+    if (!s) return '';
+    const p = String(s).split('-').map(Number);
+    if (p.length < 3 || !p[0] || !p[1] || !p[2]) return String(s);
+    return p[0] + '. ' + p[1] + '. ' + p[2] + '.';
+  }
+  function parseHM(t) {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || ''));
+    if (!m) return NaN;
+    const h = Number(m[1]), mi = Number(m[2]);
+    if (h > 23 || mi > 59) return NaN;
+    return h * 60 + mi;
+  }
+  function fmtDur(min) {
+    min = Math.max(0, Math.round(min));
+    const h = Math.floor(min / 60), m = min % 60;
+    if (h && m) return h + '시간 ' + m + '분';
+    if (h) return h + '시간';
+    return m + '분';
+  }
+  function fmtPct(x) {
+    const r = Math.round(x * 10) / 10;
+    return (r % 1 === 0 ? r.toFixed(0) : r.toFixed(1)) + '%';
+  }
+
+  /* ───────── 저장소: window.pickle.db(있으면) + localStorage(항상) ───────── */
+  const mem = new Map(); /* 보기 전용 화면에서만 쓰는 메모리 저장소 */
+  const memCleared = new Set();
+  const pdb = (function () {
+    try {
+      const d = window.pickle && window.pickle.db;
+      if (!d) return null;
+      if (typeof d.getItem === 'function' && typeof d.setItem === 'function') {
+        return {
+          get: function (k) { return d.getItem(k); },
+          set: function (k, v) { return d.setItem(k, v); },
+          del: function (k) { return d.removeItem(k); }
+        };
+      }
+      if (typeof d.get === 'function' && typeof d.set === 'function') {
+        const delFn = typeof d.del === 'function' ? d.del.bind(d)
+          : (typeof d['delete'] === 'function' ? d['delete'].bind(d)
+            : (typeof d.remove === 'function' ? d.remove.bind(d) : null));
+        if (!delFn) return null;
+        return {
+          get: function (k) { return d.get(k); },
+          set: function (k, v) { return d.set(k, v); },
+          del: delFn
+        };
+      }
+    } catch (e) {}
+    return null;
+  })();
+  let pdbBroken = false;
+  function pdbGet(k) {
+    if (!pdb || pdbBroken) return null;
+    try {
+      const v = pdb.get(KEY + k);
+      if (v && typeof v.then === 'function') { pdbBroken = true; return null; }
+      if (v === null || v === undefined) return null;
+      return typeof v === 'string' ? v : JSON.stringify(v);
+    } catch (e) { return null; }
+  }
+  function pdbSet(k, v) {
+    if (!pdb || pdbBroken) return;
+    try { const r = pdb.set(KEY + k, v); if (r && typeof r.then === 'function') pdbBroken = true; } catch (e) {}
+  }
+  function pdbDel(k) {
+    if (!pdb || pdbBroken) return;
+    try { pdb.del(KEY + k); } catch (e) {}
+  }
+  function lsGet(full) { try { return localStorage.getItem(full); } catch (e) { return null; } }
+
+  /* ───────── GitHub Pages 정적 호스팅: 서버 없이 브라우저 저장소(localStorage)만 쓴다 ───────── */
+  /* Flask 서버·SQLite를 쓰지 않으므로 SERVER.available 은 항상 false 이고 api/* 요청은 보내지 않는다. */
+  let suppressSync = false;
+  const SERVER = { available: false, pinCustom: false, token: null, hasInitialData: false, probeState: 'static' };
+  const SEED_FLAGS = ['schedule', 'thought', 'thought_books_v4', 'diary', 'guest', 'link', 'chron'];
+  function isManagedKey(k) {
+    k = String(k || '');
+    return k === 'profile.intro' || k === 'profile.motto' ||
+      k.indexOf('schedule.') === 0 || k.indexOf('diary.') === 0 || k.indexOf('thought.') === 0 ||
+      k.indexOf('link.') === 0 || k.indexOf('news.') === 0 || k.indexOf('chron.') === 0 || k.indexOf('guest.') === 0;
+  }
+
+  const store = {
+    get: function (k, fb) {
+      if (VIEW_ONLY) {
+        if (mem.has(KEY + k)) return mem.get(KEY + k);
+        if (memCleared.has(KEY + k)) return fb;
+        const lv = lsGet(KEY + k);
+        return lv === null ? fb : lv;
+      }
+      const v = pdbGet(k);
+      if (v !== null) return v;
+      const lv = lsGet(KEY + k);
+      return lv === null ? fb : lv;
+    },
+    set: function (k, v) {
+      const s = typeof v === 'string' ? v : JSON.stringify(v);
+      if (VIEW_ONLY) { memCleared['delete'](KEY + k); mem.set(KEY + k, s); return; }
+      pdbSet(k, s);
+      try { localStorage.setItem(KEY + k, s); } catch (e) {}
+    },
+    del: function (k) {
+      if (VIEW_ONLY) { mem['delete'](KEY + k); memCleared.add(KEY + k); return; }
+      pdbDel(k);
+      try { localStorage.removeItem(KEY + k); } catch (e) {}
+    },
+    list: function (prefix) {
+      const out = new Map();
+      const take = function (full, raw) {
+        if (!full || raw === null || raw === undefined) return;
+        if (VIEW_ONLY && memCleared.has(full)) return;
+        if (full.indexOf(KEY + prefix) !== 0) return;
+        const id = full.slice((KEY + prefix).length);
+        if (!id || id.indexOf('.') !== -1) return;
+        try {
+          const val = JSON.parse(raw);
+          if (val && typeof val === 'object') out.set(id, Object.assign({}, val, { id: id }));
+        } catch (e) {}
+      };
+      if (VIEW_ONLY) {
+        mem.forEach(function (raw, full) { take(full, raw); });
+      }
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const full = localStorage.key(i);
+          take(full, localStorage.getItem(full));
+        }
+      } catch (e) {}
+      return Array.from(out.values());
+    }
+  };
+  const sess = {
+    get: function (k) { try { return sessionStorage.getItem(KEY + k); } catch (e) { return null; } },
+    set: function (k, v) { try { sessionStorage.setItem(KEY + k, v); } catch (e) {} },
+    del: function (k) { try { sessionStorage.removeItem(KEY + k); } catch (e) {} }
+  };
+
+  /* ───────── 내 기록 백업 · 되돌리기 (브라우저 저장소 → JSON 파일) ───────── */
+  function collectBackupData() {
+    const out = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const full = localStorage.key(i);
+        if (!full || full.indexOf(KEY) !== 0) continue;
+        const k = full.slice(KEY.length);
+        if (k.indexOf('seed.') === 0) continue;
+        if (!isManagedKey(k) && k !== 'pin') continue;
+        const v = localStorage.getItem(full);
+        if (v !== null) out[k] = v;
+      }
+    } catch (e) {}
+    return out;
+  }
+  function downloadBackup() {
+    try {
+      const payload = { app: 'media-note', version: 1, exported_at: new Date().toISOString(), data: collectBackupData() };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'media-note-backup-' + dateStr() + '.json'; a.style.display = 'none';
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} if (a.parentNode) a.parentNode.removeChild(a); }, 2000);
+      toast('내 기록을 파일로 백업했어요.');
+    } catch (e) { toast('백업 파일을 만들지 못했어요.'); }
+  }
+  function restoreBackupText(txt) {
+    let j = null;
+    try { j = JSON.parse(txt); } catch (e) { return -1; }
+    const data = (j && typeof j === 'object' && j.data && typeof j.data === 'object') ? j.data : null;
+    if (!data) return -1;
+    const entries = [];
+    Object.keys(data).forEach(function (k) {
+      if (!isManagedKey(k) && k !== 'pin') return;
+      if (typeof data[k] !== 'string') return;
+      entries.push([k, data[k]]);
+    });
+    if (!entries.length) return -1;
+    try {
+      const remove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const full = localStorage.key(i);
+        if (!full || full.indexOf(KEY) !== 0) continue;
+        const k = full.slice(KEY.length);
+        if (k.indexOf('seed.') === 0) continue;
+        if (isManagedKey(k) || k === 'pin') remove.push(full);
+      }
+      remove.forEach(function (full) { try { localStorage.removeItem(full); } catch (e) {} });
+    } catch (e) {}
+    let n = 0;
+    entries.forEach(function (pair) {
+      try { localStorage.setItem(KEY + pair[0], pair[1]); n++; } catch (e) {}
+    });
+    return n;
+  }
+
+  /* ───────── 샘플 데이터(처음 한 번만 채움) ───────── */
+  const SCHEDULE_SEED = [
+    /* 월 */
+    ['sch01', 1, '07:30', '08:10', '아침 산책 · 오늘 계획', 'daily', ''],
+    ['sch02', 1, '08:30', '12:00', '국어 · 수학 수능 공부', 'study', '문학 2지문 + 미적분 12문항'],
+    ['sch03', 1, '13:00', '15:00', '영어 · 한국사', 'study', ''],
+    ['sch04', 1, '15:30', '17:00', '신문 스크랩 · 사설 요약', 'media', '같은 사건, 세 신문 비교'],
+    ['sch05', 1, '19:00', '21:00', '탐구 과목 정리', 'study', ''],
+    ['sch06', 1, '21:30', '22:30', '하루 정리 · 내일 시간표', 'daily', ''],
+    /* 화 */
+    ['sch07', 2, '08:00', '10:00', '국어 문학 · 독서', 'study', ''],
+    ['sch08', 2, '10:30', '12:30', '수학 오답 노트', 'study', ''],
+    ['sch09', 2, '14:00', '15:30', '미디어과 대학 입시 정보 정리', 'admission', '모집 요강 · 전형 방법 비교'],
+    ['sch10', 2, '16:00', '17:00', '다큐멘터리 한 편 보기', 'watch', ''],
+    ['sch11', 2, '17:10', '18:10', '보고 든 생각 메모', 'media', '생각 노트에 남기기'],
+    ['sch12', 2, '19:30', '21:30', '영어 독해 · 듣기', 'study', ''],
+    /* 수 */
+    ['sch13', 3, '08:00', '12:00', '모의고사 시간표대로 실전 연습', 'study', ''],
+    ['sch14', 3, '13:30', '15:00', '오답 · 취약 유형 정리', 'study', ''],
+    ['sch15', 3, '15:40', '17:10', '1분 영상 편집 연습', 'media', 'CapCut으로 브이로그 컷'],
+    ['sch16', 3, '17:30', '18:30', '방송부 대본 쓰기', 'media', ''],
+    ['sch17', 3, '21:00', '22:00', '잠들기 전 독서', 'rest', ''],
+    /* 목 */
+    ['sch18', 4, '08:30', '10:30', '국어 비문학', 'study', ''],
+    ['sch19', 4, '11:00', '12:30', '수학', 'study', ''],
+    ['sch20', 4, '14:00', '15:30', '영어', 'study', ''],
+    ['sch21', 4, '16:00', '17:00', '미디어 리터러시 온라인 강연', 'admission', ''],
+    ['sch22', 4, '17:15', '18:15', '드라마 한 화 정리하며 보기', 'watch', ''],
+    ['sch23', 4, '19:30', '21:30', '탐구 과목', 'study', ''],
+    ['sch24', 4, '22:00', '22:40', '내일 시간표 짜기', 'daily', ''],
+    /* 금 */
+    ['sch25', 5, '08:00', '10:00', '국어', 'study', ''],
+    ['sch26', 5, '10:30', '12:30', '수학', 'study', ''],
+    ['sch27', 5, '14:00', '16:00', '학교 기록 · 자기소개서 메모', 'admission', ''],
+    ['sch28', 5, '16:30', '18:00', '관심 기사 스크랩', 'media', ''],
+    ['sch29', 5, '19:30', '21:00', '탐구 과목', 'study', ''],
+    ['sch30', 5, '21:30', '22:30', '가족과 산책 · 충전', 'rest', ''],
+    /* 토 */
+    ['sch31', 6, '09:00', '11:00', '주간 오답 총정리', 'study', ''],
+    ['sch32', 6, '11:30', '12:30', '영어 듣기', 'study', ''],
+    ['sch33', 6, '14:00', '16:00', '영화 한 편 · 생각 노트', 'watch', ''],
+    ['sch34', 6, '16:30', '17:30', '책 읽기', 'rest', ''],
+    ['sch35', 6, '18:00', '19:00', '자유 시간', 'rest', ''],
+    ['sch36', 6, '20:00', '21:30', '미디어과 진학 자료 조사', 'admission', ''],
+    /* 일 */
+    ['sch37', 0, '09:00', '10:00', '늦잠 자고 천천히 아침', 'daily', ''],
+    ['sch38', 0, '10:30', '12:00', '한 주 복습', 'study', ''],
+    ['sch39', 0, '13:00', '14:30', '밀린 생각 노트 정리', 'media', ''],
+    ['sch40', 0, '15:00', '16:30', '드라마 · 영화 감상', 'watch', ''],
+    ['sch41', 0, '17:00', '18:00', '산책 · 좋아하는 노래', 'rest', ''],
+    ['sch42', 0, '19:00', '20:30', '일기 쓰기 · 다음 주 계획', 'daily', '']
+  ];
+
+  const THOUGHT_SEED = [
+    ['thought.nt01', {
+      type: 'article',
+      title: '알고리즘이 고른 뉴스, 우리는 얼마나 믿어도 될까',
+      source: '미디어 리터러시 칼럼',
+      rating: 4,
+      keywords: '알고리즘, 필터버블, 뉴스 리터러시',
+      thought: '숏폼 피드가 내가 좋아할 만한 것만 골라 보여 주는 게 당연해진 시대다. 편한 만큼 나도 모르게 같은 목소리만 듣고 있었구나 싶어서 조금 무서웠다. 미디어과에 가서 배우고 싶은 것도 바로 이 지점이다.\n\n같은 사건을 다룬 기사 세 개를 나란히 놓고 "누가, 무엇을, 왜 이렇게 썼는지" 비교해 보는 습관을 가져야겠다.',
+      date: '2026-12-19', order: 3
+    }],
+    ['thought.nt02', {
+      type: 'movie',
+      title: '트루먼 쇼',
+      source: '피터 위어, 1998',
+      rating: 5,
+      keywords: '리얼리티 TV, 미디어 권력, 감시',
+      thought: '트루먼은 진짜 세상에 살고 있다고 믿었지만, 그를 둘러싼 하늘과 바다는 전부 세트장이었다. 카메라가 보여 주는 것은 세상 전부가 아니라 누군가 고른 장면이라는 걸 이 영화처럼 분명하게 보여 주는 작품은 없는 것 같다.\n\n재미로 보는 예능이 누군가의 하루를 감시하는 방식으로 바뀌지 않도록, 보는 사람도 질문을 멈추면 안 되겠다고 생각했다.',
+      date: '2026-12-18', order: 2
+    }],
+    ['thought.nt03', {
+      type: 'drama',
+      title: '스물다섯 스물하나',
+      source: 'tvN, 2022',
+      rating: 5,
+      keywords: '기자, 열여덟, 꿈',
+      thought: '18살의 나희도와 백이진이 각자의 꿈을 향해 달리는 모습이 나와 겹쳐서 자꾸 보게 된다. 기자가 된 이진이 진실을 전하려고 고민하는 장면을 보며, 카메라 뒤에서 세상을 바르게 바라보는 사람이 되고 싶다고 다시 한번 생각했다.',
+      date: '2026-12-17', order: 1
+    }]
+  ];
+
+  const THOUGHT_SEED_V4 = [
+    ["thought.nt04", {"type": "article", "title": "같은 사건, 세 신문의 제목은 왜 다를까", "source": "한국언론진흥재단 미디어리터러시", "rating": 4, "keywords": "프레이밍, 제목, 사실과 의견", "thought": "같은 사건을 다룬 세 신문의 1면 제목을 나란히 놓고 읽었다. 어떤 신문은 “폭증”이라고 쓰고, 어떤 신문은 “안정세”라고 썼다. 같은 숫자를 두고도 강조하는 말이 이렇게 달라진다는 게 신기하면서도 조금 무서웠다.\n\n제목 하나가 사건을 바라보는 틀을 만든다는 걸 알았다. 기사를 읽을 때 제목부터 의심하고 본문의 근거를 확인하는 습관을 들여야겠다.", "date": "2026-12-16", "order": 10}],
+    ["thought.nt05", {"type": "article", "title": "숏폼 뉴스, 30초 안에 맥락을 담을 수 있을까", "source": "미디어오늘 칼럼", "rating": 4, "keywords": "숏폼, 뉴스 소비, 맥락", "thought": "요즘은 뉴스를 유튜브 쇼츠나 릴스로 처음 접하는 친구들이 많다. 30초짜리 영상은 빠르게 핵심을 전하지만, 왜 그런 일이 일어났는지 배경을 설명할 시간은 거의 없다.\n\n속도와 맥락은 둘 다 필요하다. 짧은 영상으로 알게 된 이슈는 꼭 원문 기사를 찾아 읽는 습관을 가져야겠다.", "date": "2026-12-11", "order": 11}],
+    ["thought.nt06", {"type": "movie", "title": "스포트라이트", "source": "톰 매카시, 2015", "rating": 5, "keywords": "탐사보도, 지역 신문, 침묵", "thought": "보스턴 글로브의 탐사보도팀이 성직자들의 은폐를 파헤치는 과정을 차분하게 따라간다. 화려한 액션 없이도 인터뷰 한 줄, 문서 한 장이 진실에 가까워지는 장면이 이렇게 긴장될 수 있다는 게 놀라웠다.\n\n“우리 지역 사람들이 피해자다”라는 대사가 오래 남는다. 기사 한 편이 세상을 바꿀 수 있다면, 그 힘은 끝까지 확인하려는 태도에서 나오는 것 같다.", "date": "2026-12-15", "order": 12}],
+    ["thought.nt07", {"type": "movie", "title": "소셜 네트워크", "source": "데이비드 파인처, 2010", "rating": 4, "keywords": "SNS, 연결, 소통의 역설", "thought": "페이스북이 만들어지는 과정과 그 뒤에 남은 친구 사이의 갈등을 함께 보여 준다. 사람을 더 많이 연결해 주는 서비스가 왜 정작 만든 사람은 더 외로워 보이게 했는지 궁금해졌다.\n\n플랫폼은 사람과 사람 사이를 어떻게 바꾸는지, 미디어과에서 배우고 싶은 질문이 하나 더 생겼다.", "date": "2026-12-09", "order": 13}],
+    ["thought.nt08", {"type": "drama", "title": "허쉬", "source": "JTBC, 2020", "rating": 4, "keywords": "기자, 신문사, 진실 보도", "thought": "취재 기자와 사회부 기자들이 서로 부딪히며 진짜 기사란 무엇인지 고민하는 모습이 인상적이었다. 회사의 눈치를 보면서도 양심과 사실을 지키려는 장면에서 마음이 뭉클했다.\n\n“기자는 기사로 말한다”는 말처럼, 결국 좋은 글이란 사실을 끝까지 확인해서 쓴 글이라는 걸 다시 느꼈다.", "date": "2026-12-14", "order": 14}],
+    ["thought.nt09", {"type": "drama", "title": "빅마우스", "source": "MBC, 2022", "rating": 4, "keywords": "언론 권력, 기자, 팩트체크", "thought": "거대한 권력과 언론이 얽힌 사건을 한 기자가 파헤쳐 가는 이야기다. 카메라 앞에 보이는 모습과 이면의 진실이 얼마나 다를 수 있는지를 드라마가 끝까지 추적한다.\n\n드라마 속 기자가 세운 의심을 하나씩 확인하는 과정이 흥미로웠다. 나도 어떤 주장을 들으면 바로 믿지 않고 근거를 체크하는 습관을 기르고 싶다.", "date": "2026-12-08", "order": 15}],
+    ["thought.nt10", {"type": "book", "title": "미디어의 이해", "source": "마셜 매클루언, 커뮤니케이션북스", "rating": 5, "keywords": "미디어는 메시지다, 매체, 감각의 확장", "thought": "“미디어는 메시지다”라는 유명한 문장이 무슨 뜻인지 그동안 잘 모르고 있었다. 읽고 나니, 우리가 무엇을 보는지보다 어떤 매체를 통해 보는지가 세상과 우리의 감각을 더 크게 바꾼다는 말이었다.\n\n어렵지만 한 장씩 천천히 다시 읽고 싶다. 책을 읽는 이 시간도 그 자체로 나의 감각을 넓히는 미디어가 되는 기분이다.", "date": "2026-12-13", "order": 16}],
+    ["thought.nt11", {"type": "book", "title": "팩트풀니스", "source": "한스 로슬링, 갈릴리", "rating": 4, "keywords": "데이터, 사실, 편향", "thought": "뉴스는 나쁜 소식을 더 많이 보여 준다. 이 책은 데이터로 세상을 보는 눈을 알려 주며, “지금이 그 어느 때보다 나아졌다”는 사실을 하나씩 보여 준다.\n\n물론 모든 문제가 해결된 건 아니지만, 숫자와 사실을 근거로 판단하려는 태도가 중요하다는 걸 배웠다. 기사를 읽을 때도 공포를 키우는 말보다 데이터를 찾아보게 될 것 같다.", "date": "2026-12-07", "order": 17}],
+    ["thought.nt12", {"type": "book", "title": "뉴스의 시대", "source": "알랭 드 보통, 민음사", "rating": 4, "keywords": "뉴스, 정보 과잉, 주의력", "thought": "뉴스가 우리의 하루와 감정을 어떻게 흔들지 차분하게 짚어 주는 책이다. 사건 소식만 빼곡한 뉴스가 삶에 필요한 이야기는 줄어들었다는 대목이 특히 인상적이었다.\n\n아침에 무심코 넘기는 뉴스 피드를 내 방식으로 하나씩 읽어 보게 됐다. 어떤 기사가 나와 내 주변을 더 풍요롭게 하는지 생각해 보려고 한다.", "date": "2026-12-12", "order": 18}],
+    ["thought.nt13", {"type": "book", "title": "82년생 김지영", "source": "조남주, 민음사", "rating": 5, "keywords": "사회적 독서, 미디어 담론, 공감", "thought": "한 사람의 삶을 통해 많은 사람들이 미처 말하지 못했던 경험을 드러내는 소설이다. 책이 나오고 영화가 되고 사람들의 대화가 퍼져 나가는 과정까지 지켜보며, 같은 책이 어떻게 사회 전체의 이야기가 되는지 궁금해졌다.\n\n무엇을 읽고 누구에게 말하는지가 곧 미디어의 역할이 될 수 있다는 걸 느낀다.", "date": "2026-12-06", "order": 19}],
+  ];
+
+  const DIARY_SEED = [
+    ['diary.dr01', {
+      date: '2026-12-19', title: '첫 페이지', order: 2,
+      text: '오늘 나만의 개인 홈페이지 「열여덟의 미디어 노트」를 열었다. 파란 하늘 같은 배경에 내 생각을 한 줄씩 쌓아 보려고 한다.\n\n내년 이맘때는 예비 고3이 아니라 원서를 넣는 사람이 되어 있겠지. 그때 이 페이지를 다시 보며 웃을 수 있으면 좋겠다.'
+    }],
+    ['diary.dr02', {
+      date: '2026-12-18', title: '기사를 읽는 법', order: 1,
+      text: '국어 시간에 신문 사설을 오려 붙이며 사실과 의견을 나누는 연습을 했다. 같은 사건을 두 신문이 전혀 다른 제목으로 보도하는 걸 보고 한참 들여다보게 됐다.\n\n나도 언젠가 누군가에게 꼭 필요한 사실을 정확하게 전하는 사람이 되고 싶다.'
+    }]
+  ];
+
+  const GUEST_SEED = [
+    ['guest.g01', { name: '지우', date: '2026-12-19', order: 2, text: '미디어 노트 너무 예쁘다! 수능 끝나고 서울 가서 같이 영상제 만들자. 네가 만든 첫 영상 1등 도와줄게!' }],
+    ['guest.g02', { name: '방송부 선배', date: '2026-12-19', order: 1, text: '신문 스크랩부터 차곡차곡 쌓이는 거 보기 좋아요. 기자 지망생답게 질문을 잘 던지던데, 응원할게요!' }]
+  ];
+
+  /* 외부 수집이 안 될 때 보여 줄 기본 큐레이션 대학 소식 5건 */
+  const CURATED_NEWS = [
+    {"title": "2027학년도 서울대 수시 언론정보학과 지역균형전형 신설", "source": "조선에듀", "date": "2026-07-02", "url": "https://edu.chosun.com/site/data/html_dir/2026/07/02/2026070280060.html?rel=", "summary": "서울대가 2027학년도 수시모집에서 언론정보학과를 지역균형전형으로 새로 선발한다는 소식이에요. 미디어과 지원 전형을 짤 때 꼭 확인해 둘 변화."},
+    {"title": "미디어커뮤니케이션학과, 대학마다 다른 학과명과 2027 수시 인원·커리큘럼", "source": "에듀폴리오", "date": "2026-11-14", "url": "https://www.edufolio.co.kr/teacher/admissions/naver-224476321663", "summary": "같은 '미디어' 학과도 대학마다 이름이 다르고, 2027학년도 수시 모집 인원과 커리큘럼도 어떻게 다른지 정리한 글."},
+    {"title": "연세·고려·서강·성균관·중앙대 미디어·콘텐츠 6개 전공 교육과정 및 입시 비교", "source": "교육을 비추다", "date": "2026-11-15", "url": "https://www.kyobit.com/news/articleView.html?idxno=8160", "summary": "주요 5개 대학의 미디어·콘텐츠 관련 6개 전공을 교육과정과 입시 기준으로 나란히 비교한 글."},
+    {"title": "2027 수시 상위 15개대 인기 학과 2위 '미디어'… 한양대·중앙대·건국대·고려대 경쟁률", "source": "베리타스알파", "date": "2026-09-15", "url": "https://www.veritas-a.com/news/articleView.html?idxno=628030", "summary": "2027학년도 수시에서 '미디어'가 상위 15개 대학 인기 학과 2위에 올랐다는 기사. 주요 대학 미디어 학과의 경쟁률 흐름을 볼 수 있어요."},
+    {"title": "2026 수도권 주요 대학 미디어학과 학종 입결·경쟁률 분석", "source": "에듀진", "date": "2026-06-18", "url": "https://www.edujin.co.kr/news/articleView.html?idxno=53171", "summary": "수도권 주요 대학 미디어학과의 학생부종합전형 입결과 경쟁률을 분석한 자료."},
+  ];
+
+  const LINK_SEED = [
+    ['link.lk01', { name: '서울대학교 입학처', url: 'https://admission.snu.ac.kr', memo: '서울대 입학 공지 · 언론정보학과 전형 확인', cat: '입시', order: 1 }],
+    ['link.lk02', { name: '연세대학교 입학처', url: 'https://admission.yonsei.ac.kr', memo: '미디어·언론 관련 전형과 모집 요강 확인', cat: '입시', order: 2 }],
+    ['link.lk03', { name: '고려대학교 입학처', url: 'https://oku.korea.ac.kr', memo: '미디어학과 전형 · 입시 자료 확인', cat: '입시', order: 3 }],
+    ['link.lk04', { name: '성균관대학교 입학처', url: 'https://admission.skku.edu', memo: '미디어커뮤니케이션학과 전형 확인', cat: '입시', order: 4 }],
+    ['link.lk05', { name: '중앙대학교 입학처', url: 'https://admission.cau.ac.kr', memo: '미디어커뮤니케이션학부 입시 정보', cat: '입시', order: 5 }],
+    ['link.lk06', { name: 'KISDI 정보통신정책연구원', url: 'https://www.kisdi.re.kr', memo: '미디어·통신 정책 보고서와 이슈 페이퍼', cat: '공부·자료', order: 6 }],
+    ['link.lk07', { name: '한국언론진흥재단', url: 'https://www.kpf.or.kr', memo: '언론 정책 · 미디어 리터러시 자료', cat: '뉴스·언론', order: 7 }],
+    ['link.lk08', { name: '한국콘텐츠진흥원', url: 'https://www.kocca.kr', memo: '영상·콘텐츠 산업 정책과 지원 사업 자료', cat: '공부·자료', order: 8 }]
+  ];
+
+  const CHRON_SEED = [
+    ['chron.c01', { year: '2022', text: '교내 방송부에 들어가 첫 아나운서를 맡다', order: 1 }],
+    ['chron.c02', { year: '2023', text: '학교 신문 1면 기사를 처음 써 보다', order: 2 }],
+    ['chron.c03', { year: '2025', text: '미디어 리터러시 UCC 대회에서 우수상을 받다', order: 3 }],
+    ['chron.c04', { year: '2026', text: '개인 홈페이지 「열여덟의 미디어 노트」를 열다', order: 4 }],
+    ['chron.c05', { year: '지금', text: '미디어커뮤니케이션학과를 목표로 수능과 탐구를 준비하는 중', order: 5 }]
+  ];
+
+  function seedOnce(flag, entries) {
+    if (store.get('seed.' + flag, null) !== null) return;
+    suppressSync = true;
+    try {
+      entries.forEach(function (pair) {
+        if (store.get(pair[0], null) === null) store.set(pair[0], pair[1]);
+      });
+      store.set('seed.' + flag, '1');
+    } finally {
+      suppressSync = false;
+    }
+  }
+  function seedAll() {
+    seedOnce('schedule', SCHEDULE_SEED.map(function (row, i) {
+      return ['schedule.' + row[0], { day: row[1], start: row[2], end: row[3], activity: row[4], cat: row[5], memo: row[6], order: i + 1 }];
+    }));
+    seedOnce('thought', THOUGHT_SEED);
+    /* 도서 항목 추가 개편: 기존 사용자에게도 도서·추가 샘플을 안전하게 보충한다 */
+    seedOnce('thought_books_v4', THOUGHT_SEED_V4);
+    seedOnce('diary', DIARY_SEED);
+    seedOnce('guest', GUEST_SEED);
+    seedOnce('link', LINK_SEED);
+    seedOnce('chron', CHRON_SEED);
+  }
+
+  /* ───────── 상태 ───────── */
+  const state = {
+    day: kst().getUTCDay(),
+    thoughtTab: 'article',
+    thoughtPage: 1,
+    schedule: [], thoughts: [], diary: [], guests: [], links: [], news: [], chronicle: [],
+    adminTab: 'schedule',
+    adminSchedDay: kst().getUTCDay(),
+    pinPurpose: 'admin',
+    copyJob: null,
+    copyTargets: [],
+    autoNews: [],
+    newsShown: 6,
+    thoughtType: 'article',
+    thoughtRating: 4,
+    edit: { thought: null, schedule: null, diary: null, link: null, news: null, chron: null }
+  };
+  let openLayerId = null;
+  let lastFocus = null;
+
+  const byOrder = function (a, b) { return (a.order || 0) - (b.order || 0); };
+  function loadAll() {
+    state.schedule = store.list('schedule.').sort(byOrder);
+    state.thoughts = store.list('thought.').sort(function (a, b) {
+      return String(b.date || '').localeCompare(String(a.date || '')) || ((b.order || 0) - (a.order || 0));
+    });
+    state.diary = store.list('diary.').sort(function (a, b) {
+      return String(b.date || '').localeCompare(String(a.date || '')) || ((b.order || 0) - (a.order || 0));
+    });
+    state.guests = store.list('guest.').sort(function (a, b) { return (b.order || 0) - (a.order || 0); });
+    state.links = store.list('link.').sort(byOrder);
+    state.news = store.list('news.').sort(byOrder);
+    state.chronicle = store.list('chron.').sort(byOrder);
+  }
+  function pruneEdits() {
+    const has = function (list, id) { return list.some(function (x) { return x.id === id; }); };
+    if (state.edit.schedule && !has(state.schedule, state.edit.schedule.id)) state.edit.schedule = null;
+    if (state.edit.diary && !has(state.diary, state.edit.diary.id)) state.edit.diary = null;
+    if (state.edit.link && !has(state.links, state.edit.link.id)) state.edit.link = null;
+    if (state.edit.news && !has(state.news, state.edit.news.id)) state.edit.news = null;
+    if (state.edit.chron && !has(state.chronicle, state.edit.chron.id)) state.edit.chron = null;
+    if (state.edit.thought && !has(state.thoughts, state.edit.thought.id)) state.edit.thought = null;
+  }
+
+  /* ───────── 작은 도구 ───────── */
+  function el(tag, o) {
+    const n = document.createElement(tag);
+    if (o) {
+      if (o.cls) n.className = o.cls;
+      if (o.text != null) n.textContent = o.text;
+      if (o.attrs) {
+        for (const k in o.attrs) {
+          const v = o.attrs[k];
+          if (v === null || v === undefined || v === false) continue;
+          n.setAttribute(k, v === true ? '' : v);
+        }
+      }
+    }
+    const kids = Array.prototype.slice.call(arguments, 2);
+    kids.forEach(function (kid) {
+      if (kid === null || kid === undefined) return;
+      n.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    });
+    return n;
+  }
+  function field(labelText, control, hint) {
+    const lab = el('label', { cls: 'field' });
+    lab.append(el('span', { cls: 'field-label', text: labelText }), control);
+    if (hint) lab.append(el('small', { cls: 'field-hint', text: hint }));
+    return lab;
+  }
+  function btn(label, cls, onClick, attrs) {
+    const b = el('button', { cls: 'btn ' + (cls || ''), text: label, attrs: Object.assign({ type: 'button' }, attrs || {}) });
+    if (onClick) b.addEventListener('click', onClick);
+    return b;
+  }
+  function safeUrl(u) {
+    let s = String(u || '').trim();
+    if (!s) return '';
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = 'https://' + s;
+    if (!/^https?:\/\//i.test(s)) return '';
+    return s;
+  }
+  function domainOf(u) {
+    try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u || ''; }
+  }
+  function parseKeywords(s) {
+    const out = [];
+    const raw = String(s || '').trim();
+    if (!raw) return out;
+    const parts = raw.indexOf(',') !== -1 ? raw.split(',') : raw.split(/\s+/);
+    parts.forEach(function (k) {
+      const t = k.replace(/^#+/, '').trim();
+      if (t && out.indexOf(t) === -1 && out.length < 8) out.push(t);
+    });
+    return out;
+  }
+  function isAdminOn() { return !VIEW_ONLY && sess.get('admin') === '1'; }
+
+  /* ───────── 보기 전용 모드 전환 ───────── */
+  function applyViewOnlyUi() {
+    try { document.documentElement.classList.add('view-only'); } catch (e) {}
+    const chip = $('#viewOnlyChip'); if (chip) chip.hidden = false;
+    const gf = $('#guestForm'); if (gf) gf.hidden = true;
+    const gn = $('#guestViewOnlyNote'); if (gn) gn.hidden = false;
+  }
+  function enterViewOnly(reason) {
+    if (VIEW_ONLY) return false;
+    VIEW_ONLY = true;
+    VIEW_ONLY_DETECTED = reason || 'runtime';
+    SERVER.token = null;
+    try { sess.del('adminToken'); sess.del('admin'); } catch (e) {}
+    applyViewOnlyUi();
+    return true;
+  }
+  /* 화면을 보고 있는 중에 보기 전용임이 밝혀졌을 때: 열려 있던 관리자 창을 보기 전용 안내로 바꾼다. */
+  function switchToViewOnlyAtRuntime(reason) {
+    if (!enterViewOnly(reason)) return;
+    try { closeLayer('weekLayer', true); } catch (e) {}
+    try { updateAdminUi(); } catch (e) {}
+    try { renderGuests(); } catch (e) {}
+    try { renderAdmin(); } catch (e) {}
+  }
+  /* ───────── 토스트 ───────── */
+  let toastUndoFn = null, toastTimer = null, toastClearTimer = null;
+  function hideToast() {
+    const box = $('#toast');
+    box.classList.remove('show');
+    toastUndoFn = null;
+    clearTimeout(toastClearTimer);
+    toastClearTimer = setTimeout(function () {
+      if (!box.classList.contains('show')) {
+        $('#toastUndo').hidden = true;
+        $('#toastMsg').textContent = '';
+      }
+    }, 240);
+  }
+  function toast(msg, undoFn) {
+    clearTimeout(toastClearTimer);
+    $('#toastMsg').textContent = msg;
+    toastUndoFn = undoFn || null;
+    $('#toastUndo').hidden = !undoFn;
+    $('#toast').classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, undoFn ? 6500 : 2800);
+  }
+
+  /* ───────── 레이어(모달) ───────── */
+  function openLayer(id) {
+    if (openLayerId && openLayerId !== id) closeLayer(openLayerId, true);
+    lastFocus = document.activeElement;
+    const layer = $('#' + id);
+    layer.hidden = false;
+    openLayerId = id;
+    document.body.classList.add('modal-open');
+  }
+  function closeLayer(id, silent) {
+    const layer = $('#' + id);
+    if (!layer || layer.hidden) return;
+    layer.hidden = true;
+    if (id === 'adminLayer' && state.pinPurpose !== 'admin') state.pinPurpose = 'admin';
+    if (openLayerId === id) openLayerId = null;
+    if (!document.querySelector('.layer:not([hidden])')) document.body.classList.remove('modal-open');
+    if (!silent && lastFocus && typeof lastFocus.focus === 'function') {
+      try { lastFocus.focus(); } catch (e) {}
+    }
+  }
+  function trapFocus(ev, layer) {
+    const nodes = $$('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])', layer)
+      .filter(function (n) { return !n.hidden && n.offsetParent !== null; });
+    if (!nodes.length) return;
+    const first = nodes[0], last = nodes[nodes.length - 1];
+    if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+    else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+  }
+
+  /* ───────── 다시 불러와 그리기 ───────── */
+  function reloadAndRender() {
+    loadAll();
+    pruneEdits();
+    renderProfile();
+    renderChron();
+    renderDay();
+    renderThoughts();
+    renderDiary();
+    renderLinks();
+    renderNews();
+    renderGuests();
+    updateAdminUi();
+    if (openLayerId === 'adminLayer' && isAdminOn()) renderAdminPane();
+    if (openLayerId === 'weekLayer') renderWeekPane();
+  }
+
+  /* ───────── 01 소개 ───────── */
+  function renderToday() {
+    $('#todayText').textContent = todayLong();
+  }
+  function renderDday() {
+    const d = kst();
+    const today = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    const diff = Math.round((EXAM - today) / 86400000);
+    const pre = $('#ddayPre'), num = $('#ddayNum'), cap = $('#ddayCap'), sub = $('#ddaySub');
+    pre.hidden = false;
+    if (diff > 0) {
+      pre.textContent = 'D-'; num.textContent = String(diff);
+      cap.textContent = '2028학년도 대학수학능력시험까지';
+      sub.textContent = '2027년 11월 18일 목요일';
+    } else if (diff === 0) {
+      pre.textContent = ''; num.textContent = 'D-DAY';
+      cap.textContent = '오늘은 2028학년도 대학수학능력시험일'; sub.textContent = '2027년 11월 18일 목요일';
+    } else {
+      pre.textContent = 'D+'; num.textContent = String(Math.abs(diff));
+      cap.textContent = '2028학년도 대학수학능력시험에서'; sub.textContent = '2027년 11월 18일 목요일';
+    }
+  }
+  function renderProfile() {
+    $('#introText').textContent = store.get('profile.intro', DEFAULTS.intro);
+    $('#mottoText').textContent = store.get('profile.motto', DEFAULTS.motto);
+  }
+  function renderChron() {
+    const ol = $('#chronList');
+    ol.innerHTML = '';
+    if (!state.chronicle.length) {
+      ol.append(el('li', { cls: 'chron-item' }, el('span', { cls: 'chron-year', text: '·' }), el('span', { cls: 'chron-text', text: '연보가 아직 없어요. 관리자 모드에서 추가할 수 있어요.' })));
+      return;
+    }
+    state.chronicle.forEach(function (c) {
+      ol.append(el('li', { cls: 'chron-item' },
+        el('span', { cls: 'chron-year', text: c.year || '' }),
+        el('span', { cls: 'chron-text', text: c.text || '' })));
+    });
+  }
+
+  /* ───────── 02 오늘의 시간표 · 24시간 아날로그 시계 그래프 ───────── */
+  const CLOCK = {
+    cx: 120, cy: 120,
+    rBezel: 112.5, rBezelIn: 109.5, rRing: 107, rNowDot: 108,
+    rTickOut: 105.5, rTickMinor: 103.3, rTickHour: 100.5, rTickMajor: 98,
+    rNum: 88.75, numMajorSize: 12.5, numSubSize: 9,
+    rBandOut: 79.5, rBandIn: 36, rPlate: 33.5,
+    handHourTailY: 125, handHourEndY: 102, handMinTailY: 127.5, handMinEndY: 93,
+    rHub: 4.2, rHubDot: 1.7, rNowDotDot: 1.8
+  };
+  let clockActiveId = null;
+  let clockHoverId = null;
+
+  function escSvg(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function scheduleMinutes(it) {
+    const s = parseHM(it.start), e = parseHM(it.end);
+    if (!isFinite(s) || !isFinite(e) || e <= s) return 0;
+    return e - s;
+  }
+  function clockPoint(r, minutes) {
+    const rad = (minutes / 1440) * 2 * Math.PI;
+    return { x: CLOCK.cx + r * Math.sin(rad), y: CLOCK.cy - r * Math.cos(rad) };
+  }
+  function clockArcPath(startMin, endMin) {
+    const span = endMin - startMin;
+    const large = span > 720 ? 1 : 0;
+    const o1 = clockPoint(CLOCK.rBandOut, startMin), o2 = clockPoint(CLOCK.rBandOut, endMin);
+    const i2 = clockPoint(CLOCK.rBandIn, endMin), i1 = clockPoint(CLOCK.rBandIn, startMin);
+    return 'M' + o1.x.toFixed(2) + ' ' + o1.y.toFixed(2) +
+      ' A' + CLOCK.rBandOut + ' ' + CLOCK.rBandOut + ' 0 ' + large + ' 1 ' + o2.x.toFixed(2) + ' ' + o2.y.toFixed(2) +
+      ' L' + i2.x.toFixed(2) + ' ' + i2.y.toFixed(2) +
+      ' A' + CLOCK.rBandIn + ' ' + CLOCK.rBandIn + ' 0 ' + large + ' 0 ' + i1.x.toFixed(2) + ' ' + i1.y.toFixed(2) + ' Z';
+  }
+  function clockNowMinutes() {
+    const d = kst();
+    return d.getUTCHours() * 60 + d.getUTCMinutes();
+  }
+  function clockNowText() {
+    const d = kst();
+    return pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes());
+  }
+  function updateClockNote() {
+    const n = $('#clockNote');
+    if (n) n.textContent = '24시간 시계판에 일정을 실제 시작·종료 시각 자리에 놓았어요. 가운데 바늘과 가장자리 점은 지금 시각(' + clockNowText() + ')을 가리키고, 일정을 누르면 자세한 시간이 보여요.';
+  }
+  function clockHandsMarkup() {
+    const now = clockNowMinutes();
+    const hAng = (now / 1440) * 360;
+    const mAng = ((now % 60) / 60) * 360;
+    const dot = clockPoint(CLOCK.rNowDot, now);
+    return '<g id="clockHandsHour" transform="rotate(' + hAng.toFixed(2) + ' ' + CLOCK.cx + ' ' + CLOCK.cy + ')">' +
+      '<line class="clock-hand-hour" x1="' + CLOCK.cx + '" y1="' + CLOCK.handHourTailY + '" x2="' + CLOCK.cx + '" y2="' + CLOCK.handHourEndY + '"/></g>' +
+      '<g id="clockHandsMin" transform="rotate(' + mAng.toFixed(2) + ' ' + CLOCK.cx + ' ' + CLOCK.cy + ')">' +
+      '<line class="clock-hand-minute" x1="' + CLOCK.cx + '" y1="' + CLOCK.handMinTailY + '" x2="' + CLOCK.cx + '" y2="' + CLOCK.handMinEndY + '"/></g>' +
+      '<circle class="clock-now-dot" cx="' + dot.x.toFixed(2) + '" cy="' + dot.y.toFixed(2) + '" r="' + CLOCK.rNowDotDot + '"/>' +
+      '<circle class="clock-hub" cx="' + CLOCK.cx + '" cy="' + CLOCK.cy + '" r="' + CLOCK.rHub + '"/><circle class="clock-hub-dot" cx="' + CLOCK.cx + '" cy="' + CLOCK.cy + '" r="' + CLOCK.rHubDot + '"/>';
+  }
+  function updateClockHands() {
+    const now = clockNowMinutes();
+    const h = $('#clockHandsHour'), m = $('#clockHandsMin');
+    if (h) h.setAttribute('transform', 'rotate(' + ((now / 1440) * 360).toFixed(2) + ' ' + CLOCK.cx + ' ' + CLOCK.cy + ')');
+    if (m) m.setAttribute('transform', 'rotate(' + (((now % 60) / 60) * 360).toFixed(2) + ' ' + CLOCK.cx + ' ' + CLOCK.cy + ')');
+    const dot = $('.clock-now-dot');
+    if (dot) { const p = clockPoint(CLOCK.rNowDot, now); dot.setAttribute('cx', p.x.toFixed(2)); dot.setAttribute('cy', p.y.toFixed(2)); }
+    updateClockNote();
+  }
+  function renderDay() {
+    const tabs = $('#dayTabs');
+    tabs.innerHTML = '';
+    const todayIdx = kst().getUTCDay();
+    DAY_ORDER.forEach(function (d) {
+      const b = el('button', {
+        cls: 'day-tab' + (d === state.day ? ' is-active' : ''),
+        attrs: { type: 'button', role: 'tab', 'aria-selected': d === state.day ? 'true' : 'false', 'aria-label': WEEK[d] + '요일' + (d === todayIdx ? ' (오늘)' : '') }
+      });
+      b.append(el('span', { text: WEEK[d] }));
+      if (d === todayIdx) b.append(el('i', { cls: 'today-dot' }));
+      b.addEventListener('click', function () { state.day = d; clockActiveId = null; clockHoverId = null; renderDay(); });
+      tabs.append(b);
+    });
+
+    const items = state.schedule.filter(function (it) { return Number(it.day) === state.day && scheduleMinutes(it) > 0; })
+      .sort(function (a, b) { return parseHM(a.start) - parseHM(b.start); });
+    const total = items.reduce(function (s, it) { return s + scheduleMinutes(it); }, 0);
+    const dayName = WEEK[state.day] + '요일';
+
+    /* 24시간 아날로그 시계판: 24시(0시)가 위, 6시 오른쪽, 12시 아래, 18시 왼쪽 */
+    let html = '<rect class="clock-crown" x="114.5" y="0.5" width="11" height="6.5" rx="2.5"/>' +
+      '<circle class="clock-bezel" cx="' + CLOCK.cx + '" cy="' + CLOCK.cy + '" r="' + CLOCK.rBezel + '"/>' +
+      '<circle class="clock-bezel-inner" cx="' + CLOCK.cx + '" cy="' + CLOCK.cy + '" r="' + CLOCK.rBezelIn + '"/>' +
+      '<circle class="clock-ring" cx="' + CLOCK.cx + '" cy="' + CLOCK.cy + '" r="' + CLOCK.rRing + '"/>';
+    /* 15분 눈금 (15의 배수마다 작은 눈금, 매시·6시간마다 길고 굵게) */
+    for (let q = 0; q < 96; q++) {
+      const min = q * 15;
+      const isHour = q % 4 === 0, isMajor = q % 24 === 0;
+      const r2 = isMajor ? CLOCK.rTickMajor : (isHour ? CLOCK.rTickHour : CLOCK.rTickMinor);
+      const p1 = clockPoint(CLOCK.rTickOut, min), p2 = clockPoint(r2, min);
+      const cls = isMajor ? 'clock-tick major' : (isHour ? 'clock-tick hour' : 'clock-tick');
+      const w = isMajor ? 2.2 : (isHour ? 1.5 : 0.8);
+      html += '<line class="' + cls + '" x1="' + p1.x.toFixed(2) + '" y1="' + p1.y.toFixed(2) + '" x2="' + p2.x.toFixed(2) + '" y2="' + p2.y.toFixed(2) + '" stroke-width="' + w + '"/>';
+    }
+    /* 숫자: 24 · 6 · 12 · 18 크게, 3 · 9 · 15 · 21 작게 */
+    [0, 6, 12, 18].forEach(function (h) {
+      const p = clockPoint(CLOCK.rNum, h * 60);
+      html += '<text class="clock-num" x="' + p.x.toFixed(2) + '" y="' + p.y.toFixed(2) + '" font-size="' + CLOCK.numMajorSize + '" text-anchor="middle" dominant-baseline="central">' + (h === 0 ? '24' : h) + '</text>';
+    });
+    [3, 9, 15, 21].forEach(function (h) {
+      const p = clockPoint(CLOCK.rNum, h * 60);
+      html += '<text class="clock-num sub" x="' + p.x.toFixed(2) + '" y="' + p.y.toFixed(2) + '" font-size="' + CLOCK.numSubSize + '" text-anchor="middle" dominant-baseline="central">' + h + '</text>';
+    });
+    /* 일정 고리 트랙 */
+    html += '<circle class="clock-band-track" cx="120" cy="120" r="' + CLOCK.rBandOut + '"/>';
+    /* 일정 부채꼴: 실제 시작~종료 시각 위치에 표시 */
+    items.forEach(function (it) {
+      const sMin = parseHM(it.start), eMin = parseHM(it.end);
+      let a0 = sMin, a1 = eMin;
+      if (a1 - a0 < 1.2) { const mid = (a0 + a1) / 2; a0 = Math.max(0, mid - 0.6); a1 = Math.min(1440, mid + 0.6); }
+      const cat = CAT_MAP[it.cat] || CAT_MAP.daily;
+      const mins = scheduleMinutes(it);
+      const label = it.activity + ' · ' + it.start + '–' + it.end + ' (' + fmtDur(mins) + ', ' + fmtPct(mins / total * 100) + ')';
+      html += '<path class="clock-sector" data-sched-id="' + escSvg(it.id) + '" d="' + clockArcPath(a0, a1) + '" fill="' + cat.color + '" stroke="var(--paper-2)" stroke-width="1.2" stroke-linejoin="round" tabindex="0" role="button" aria-label="' + escSvg(label + ' 자세히 보기') + '"><title>' + escSvg(label) + '</title></path>';
+    });
+    /* 가운데 판 + 현재 시각 시침·분침·축 */
+    html += '<circle cx="' + CLOCK.cx + '" cy="' + CLOCK.cy + '" r="' + CLOCK.rPlate + '" fill="var(--paper)" stroke="var(--line)" stroke-width="1"/>' + clockHandsMarkup();
+
+    const svg = $('#clockSvg');
+    svg.innerHTML = html;
+    updateClockNote();
+    if (items.length) {
+      svg.setAttribute('aria-label', dayName + ' 24시간 일정 시계: ' + items.map(function (it) {
+        return it.activity + ' ' + it.start + '부터 ' + it.end + '까지 ' + fmtDur(scheduleMinutes(it)) + ' ' + fmtPct(scheduleMinutes(it) / total * 100);
+      }).join(', '));
+    } else {
+      svg.setAttribute('aria-label', dayName + '에는 등록된 일정이 없어요.');
+    }
+
+    /* 범례 */
+    const legend = $('#dayLegend');
+    legend.innerHTML = '';
+    const legendItems = [];
+    if (!items.length) {
+      legend.append(el('li', { cls: 'empty', text: dayName + '에 등록된 일정이 없어요. ‘주간 시간표 관리’에서 추가하면 바로 여기에 나타나요.' }));
+    } else {
+      items.forEach(function (it) {
+        const mins = scheduleMinutes(it);
+        const cat = CAT_MAP[it.cat] || CAT_MAP.daily;
+        const li = el('li', {
+          cls: 'legend-item',
+          attrs: { tabindex: '0', role: 'button', 'data-sched-id': it.id, 'aria-label': (it.activity || '일정') + ' ' + it.start + '부터 ' + it.end + '까지 · 자세히 보기' }
+        });
+        const dot = el('span', { cls: 'legend-dot' });
+        dot.style.background = cat.color;
+        const main = el('div', { cls: 'legend-main' });
+        main.append(el('span', { cls: 'legend-activity', text: it.activity || '일정' }));
+        main.append(el('span', { cls: 'legend-meta', text: cat.label + ' · ' + it.start + '–' + it.end + ' · ' + fmtDur(mins) }));
+        if (it.memo) main.append(el('span', { cls: 'legend-memo', text: it.memo }));
+        li.append(dot, main, el('span', { cls: 'legend-pct', text: fmtPct(mins / total * 100) }));
+        legend.append(li);
+        legendItems.push(li);
+      });
+    }
+
+    /* 요약 글자 · 호버/탭하면 상세 시간 표시 및 강조 */
+    if (clockActiveId && !items.some(function (x) { return x.id === clockActiveId; })) clockActiveId = null;
+    if (clockHoverId && !items.some(function (x) { return x.id === clockHoverId; })) clockHoverId = null;
+    const summary = $('#clockSummary');
+    function paintActive() {
+      const id = clockHoverId || clockActiveId;
+      const active = id ? items.filter(function (x) { return x.id === id; })[0] : null;
+      $$('.clock-sector', svg).forEach(function (p) {
+        p.classList.toggle('is-active', !!active && p.getAttribute('data-sched-id') === id);
+      });
+      svg.classList.toggle('has-active', !!active);
+      legendItems.forEach(function (li) {
+        li.classList.toggle('is-active', !!active && li.getAttribute('data-sched-id') === id);
+      });
+      if (active) {
+        const mins = scheduleMinutes(active);
+        const cat = CAT_MAP[active.cat] || CAT_MAP.daily;
+        summary.classList.add('is-detail');
+        $('#pieTotal').textContent = active.start + '–' + active.end;
+        $('#pieSub').textContent = (active.activity || '일정') + ' · ' + cat.label + ' · ' + fmtDur(mins) + ' (' + fmtPct(mins / total * 100) + ')';
+      } else {
+        summary.classList.remove('is-detail');
+        if (total > 0) {
+          $('#pieTotal').textContent = fmtDur(total);
+          $('#pieSub').textContent = '일정 ' + items.length + '개';
+        } else {
+          $('#pieTotal').textContent = '0분';
+          $('#pieSub').textContent = '아직 일정이 없어요';
+        }
+      }
+    }
+    function bindItem(node) {
+      const id = node.getAttribute('data-sched-id');
+      function pick() {
+        clockActiveId = clockActiveId === id ? null : id;
+        clockHoverId = null;
+        paintActive();
+      }
+      node.addEventListener('mouseenter', function () { clockHoverId = id; paintActive(); });
+      node.addEventListener('mouseleave', function () { if (clockHoverId === id) clockHoverId = null; paintActive(); });
+      node.addEventListener('focus', function () { clockHoverId = id; paintActive(); });
+      node.addEventListener('blur', function () { if (clockHoverId === id) clockHoverId = null; paintActive(); });
+      node.addEventListener('click', function (ev) { ev.stopPropagation(); pick(); });
+      node.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(); }
+      });
+    }
+    $$('.clock-sector', svg).forEach(bindItem);
+    legendItems.forEach(bindItem);
+    paintActive();
+  }
+
+  /* ───────── 03 생각 노트 (탭 게시판) ───────── */
+  const THOUGHTS_PER_PAGE = 3;
+  function thoughtPreview(t) {
+    const s = String(t.thought || '').replace(/\s+/g, ' ').trim();
+    return s.length > 84 ? s.slice(0, 84) + '…' : s;
+  }
+  function renderThoughts() {
+    const tabs = $('#thoughtTabs');
+    tabs.innerHTML = '';
+    const counts = {};
+    NOTE_TYPES.forEach(function (t) {
+      counts[t.key] = state.thoughts.filter(function (x) { return x.type === t.key; }).length;
+    });
+    if (!NOTE_MAP[state.thoughtTab]) state.thoughtTab = NOTE_TYPES[0].key;
+    NOTE_TYPES.forEach(function (t) {
+      const active = state.thoughtTab === t.key;
+      const b = el('button', {
+        cls: 'note-tab' + (active ? ' is-active' : ''),
+        attrs: {
+          type: 'button', role: 'tab', 'aria-selected': active ? 'true' : 'false',
+          'aria-label': t.label + ' 생각 ' + (counts[t.key] || 0) + '개'
+        }
+      });
+      b.append(el('span', { text: t.label }), el('span', { cls: 'chip-n', text: String(counts[t.key] || 0) }));
+      b.addEventListener('click', function () {
+        if (state.thoughtTab === t.key) return;
+        state.thoughtTab = t.key;
+        state.thoughtPage = 1;
+        renderThoughts();
+      });
+      tabs.append(b);
+    });
+
+    const board = $('#thoughtBoard');
+    board.innerHTML = '';
+    const items = state.thoughts.filter(function (t) { return t.type === state.thoughtTab; });
+    const total = items.length;
+    if (!total) {
+      const cur = NOTE_MAP[state.thoughtTab] || NOTE_TYPES[0];
+      board.append(el('p', { cls: 'empty', text: '‘' + cur.label + '’ 분류에 적어 둔 생각이 아직 없어요. ‘새 생각 쓰기’로 첫 생각을 남겨 보세요.' }));
+      return;
+    }
+    const pages = Math.max(1, Math.ceil(total / THOUGHTS_PER_PAGE));
+    if (state.thoughtPage > pages) state.thoughtPage = pages;
+    if (state.thoughtPage < 1) state.thoughtPage = 1;
+    const curPage = state.thoughtPage;
+    const start = (curPage - 1) * THOUGHTS_PER_PAGE;
+
+    const wrap = el('div', { cls: 'thought-board' });
+    const head = el('div', { cls: 'board-head', attrs: { 'aria-hidden': 'true' } });
+    head.append(el('span', { text: '번호' }), el('span', { text: '제목 · 매체 · 한 줄 미리보기' }), el('span', { cls: 'board-head-side', text: '별점 · 날짜' }));
+    wrap.append(head);
+    const list = el('ul', { cls: 'board-list' });
+    items.slice(start, start + THOUGHTS_PER_PAGE).forEach(function (t, i) {
+      const type = NOTE_MAP[t.type] || NOTE_TYPES[0];
+      const num = total - (start + i);
+      const row = el('li', {
+        cls: 'board-row',
+        attrs: { tabindex: '0', role: 'button', 'aria-label': type.label + ' 생각 ' + num + '번: ' + (t.title || '제목 없는 생각') + ' — 자세히 보기' }
+      });
+      row.append(el('span', { cls: 'board-no', text: pad2(num) }));
+      const main = el('div', { cls: 'board-main' });
+      const top = el('div', { cls: 'board-top' });
+      const badge = el('span', { cls: 'badge', text: type.label });
+      badge.setAttribute('data-type', type.key);
+      top.append(badge, el('h3', { cls: 'board-title', text: t.title || '제목 없는 생각' }));
+      main.append(top);
+      if (t.source) main.append(el('p', { cls: 'board-meta', text: type.sourceLabel + ' · ' + t.source }));
+      const preview = thoughtPreview(t);
+      if (preview) main.append(el('p', { cls: 'board-preview', text: preview }));
+      row.append(main);
+      const side = el('div', { cls: 'board-side' });
+      const r = Math.max(1, Math.min(5, Number(t.rating) || 0));
+      if (r) side.append(el('span', { cls: 'stars', text: '★'.repeat(r) + '☆'.repeat(5 - r), attrs: { role: 'img', 'aria-label': '별점 5점 만점에 ' + r + '점' } }));
+      if (t.date) side.append(el('time', { cls: 'board-date', text: fmtDot(t.date), attrs: { datetime: t.date } }));
+      row.append(side);
+      const open = function () { openThoughtView(t.id); };
+      row.addEventListener('click', open);
+      row.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); }
+      });
+      list.append(row);
+    });
+    wrap.append(list);
+
+    if (pages > 1) {
+      const pager = el('nav', { cls: 'pager', attrs: { 'aria-label': '생각 노트 페이지' } });
+      const prev = el('button', { text: '이전', attrs: { type: 'button', 'aria-label': '이전 페이지' } });
+      prev.disabled = curPage <= 1;
+      prev.addEventListener('click', function () {
+        if (curPage > 1) { state.thoughtPage = curPage - 1; renderThoughts(); }
+      });
+      pager.append(prev);
+      for (let pg = 1; pg <= pages; pg++) {
+        const pb = el('button', {
+          cls: pg === curPage ? 'is-current' : '',
+          text: String(pg),
+          attrs: { type: 'button', 'aria-label': pg + '페이지', 'aria-current': pg === curPage ? 'page' : null }
+        });
+        pb.addEventListener('click', function () { state.thoughtPage = pg; renderThoughts(); });
+        pager.append(pb);
+      }
+      const next = el('button', { text: '다음', attrs: { type: 'button', 'aria-label': '다음 페이지' } });
+      next.disabled = curPage >= pages;
+      next.addEventListener('click', function () {
+        if (curPage < pages) { state.thoughtPage = curPage + 1; renderThoughts(); }
+      });
+      pager.append(next);
+      pager.append(el('span', { cls: 'pager-info', text: curPage + ' / ' + pages + ' 페이지 · 전체 ' + total + '개' }));
+      wrap.append(pager);
+    }
+    board.append(wrap);
+  }
+
+  function openThoughtView(id) {
+    const t = state.thoughts.filter(function (x) { return x.id === id; })[0];
+    if (!t) return;
+    const type = NOTE_MAP[t.type] || NOTE_TYPES[0];
+    const body = $('#thoughtViewBody');
+    body.innerHTML = '';
+    const meta = el('div', { cls: 'thought-detail-meta' });
+    const badge = el('span', { cls: 'badge', text: type.label });
+    badge.setAttribute('data-type', type.key);
+    meta.append(badge);
+    if (t.date) meta.append(el('time', { cls: 'thought-date', text: fmtDot(t.date), attrs: { datetime: t.date } }));
+    const r = Math.max(1, Math.min(5, Number(t.rating) || 0));
+    if (r) {
+      meta.append(el('span', { cls: 'stars', text: '★'.repeat(r) + '☆'.repeat(5 - r), attrs: { role: 'img', 'aria-label': '별점 5점 만점에 ' + r + '점' } }));
+      meta.append(el('span', { cls: 'star-num', text: r + '점' }));
+    }
+    body.append(meta);
+    body.append(el('h3', { cls: 'thought-detail-title', text: t.title || '제목 없는 생각' }));
+    if (t.source) body.append(el('p', { cls: 'thought-detail-source', text: type.sourceLabel + ' · ' + t.source }));
+    const kws = parseKeywords(t.keywords);
+    if (kws.length) {
+      const row = el('div', { cls: 'kw-row' });
+      kws.forEach(function (k) { row.append(el('span', { cls: 'kw', text: '#' + k })); });
+      body.append(row);
+    }
+    body.append(el('p', { cls: 'thought-detail-body', text: t.thought || '' }));
+    const acts = el('div', { cls: 'thought-detail-acts' });
+    if (!VIEW_ONLY) {
+      acts.append(btn('수정', 'ghost', function () {
+        closeLayer('thoughtViewLayer', true);
+        openThoughtModal(t);
+      }));
+      acts.append(btn('삭제', 'ghost danger', function () {
+        closeLayer('thoughtViewLayer', true);
+        deleteRecord('thought.' + t.id, '생각을 삭제했어요.');
+      }));
+    }
+    acts.append(btn('닫기', 'primary', function () { closeLayer('thoughtViewLayer'); }));
+    body.append(acts);
+    openLayer('thoughtViewLayer');
+  }
+
+  function renderThoughtTypeSeg() {
+    const seg = $('#thTypeSeg');
+    seg.innerHTML = '';
+    NOTE_TYPES.forEach(function (t) {
+      const b = el('button', { cls: '', text: t.label, attrs: { type: 'button', role: 'radio', 'aria-checked': state.thoughtType === t.key ? 'true' : 'false' } });
+      b.addEventListener('click', function () { state.thoughtType = t.key; renderThoughtTypeSeg(); syncThoughtSourceLabel(); });
+      seg.append(b);
+    });
+  }
+  function syncThoughtSourceLabel() {
+    const t = NOTE_MAP[state.thoughtType] || NOTE_TYPES[0];
+    $('#thSourceLabel').textContent = t.sourceLabel;
+    $('#thSource').placeholder = t.ph;
+  }
+  function renderThoughtStars() {
+    const wrap = $('#thStars');
+    wrap.innerHTML = '';
+    for (let i = 1; i <= 5; i++) {
+      const on = i <= state.thoughtRating;
+      const sel = i === state.thoughtRating;
+      const b = el('button', { cls: on ? 'on' : '', text: '★', attrs: { type: 'button', role: 'radio', 'aria-checked': sel ? 'true' : 'false', 'aria-label': i + '점' } });
+      b.addEventListener('click', function () { state.thoughtRating = i; renderThoughtStars(); });
+      wrap.append(b);
+    }
+    wrap.append(el('span', { cls: 'star-val', text: state.thoughtRating + '점 / 5점' }));
+  }
+  function openThoughtModal(t) {
+    if (VIEW_ONLY) return;
+    const editing = !!t;
+    state.edit.thought = editing ? t : null;
+    state.thoughtType = editing ? (NOTE_MAP[t.type] ? t.type : 'article') : (NOTE_MAP[state.thoughtTab] ? state.thoughtTab : 'article');
+    state.thoughtRating = editing ? Math.max(1, Math.min(5, Number(t.rating) || 4)) : 4;
+    $('#thoughtModalTitle').textContent = editing ? '생각 고치기' : '생각 남기기';
+    $('#thSubmit').textContent = editing ? '수정 저장' : '생각 저장';
+    $('#thTitle').value = editing ? (t.title || '') : '';
+    $('#thSource').value = editing ? (t.source || '') : '';
+    $('#thDate').value = editing ? (t.date || dateStr()) : dateStr();
+    $('#thKeywords').value = editing ? (t.keywords || '') : '';
+    $('#thThought').value = editing ? (t.thought || '') : '';
+    $('#thErr').hidden = true;
+    renderThoughtTypeSeg();
+    renderThoughtStars();
+    syncThoughtSourceLabel();
+    openLayer('thoughtLayer');
+    setTimeout(function () { const f = $('#thTitle'); if (f) f.focus(); }, 80);
+  }
+
+  /* ───────── 04 일기 ───────── */
+  function renderDiary() {
+    const list = $('#diaryList');
+    list.innerHTML = '';
+    if (!state.diary.length) {
+      list.append(el('p', { cls: 'empty', text: '아직 적어 둔 일기가 없어요. 관리자 모드에서 첫 일기를 써 보세요.' }));
+      return;
+    }
+    state.diary.forEach(function (d) {
+      const card = el('article', { cls: 'card diary-card' });
+      const head = el('header', { cls: 'diary-head' });
+      head.append(el('time', { cls: 'diary-date', text: fmtKo(d.date), attrs: d.date ? { datetime: d.date } : null }));
+      if (d.title) head.append(el('h3', { cls: 'diary-title', text: d.title }));
+      card.append(head, el('p', { cls: 'diary-text', text: d.text || '' }));
+      list.append(card);
+    });
+  }
+
+  /* ───────── 05 미디어과 대학 소식 (자동 수집 + 직접 추가) ───────── */
+  const NEWS_PAGE = 6;
+  function normalizeNews(list) {
+    const out = [];
+    (Array.isArray(list) ? list : []).forEach(function (n) {
+      if (!n || typeof n !== 'object') return;
+      const title = String(n.title || '').trim();
+      if (!title) return;
+      out.push({
+        title: title,
+        source: String(n.source || '').trim(),
+        date: String(n.date || '').trim(),
+        url: safeUrl(n.url),
+        summary: String(n.summary || '').trim()
+      });
+    });
+    return out;
+  }
+  function sortNews(a, b) {
+    return String(b.date || '').localeCompare(String(a.date || '')) || String(a.title || '').localeCompare(String(b.title || ''));
+  }
+  function mergedNews() {
+    const out = [];
+    const seen = {};
+    function push(n) {
+      if (!n || !n.title) return;
+      const key = (n.url || '') + '|' + n.title;
+      if (seen[key]) return;
+      seen[key] = true;
+      out.push(n);
+    }
+    (state.autoNews || []).forEach(push);
+    (state.news || []).forEach(function (n) {
+      push({ title: n.title || '제목 없는 소식', source: n.source || '', date: n.date || '', url: safeUrl(n.url), summary: n.summary || '' });
+    });
+    out.sort(sortNews);
+    return out;
+  }
+  function renderNews() {
+    const grid = $('#newsGrid');
+    grid.innerHTML = '';
+    renderNewsUpdated();
+    const merged = mergedNews();
+    const shown = Math.max(NEWS_PAGE, state.newsShown || NEWS_PAGE);
+    merged.slice(0, shown).forEach(function (n, i) {
+      const url = safeUrl(n.url);
+      const featured = i === 0 ? ' featured' : '';
+      const card = url
+        ? el('a', { cls: 'news-card' + featured, attrs: { href: url, target: '_blank', rel: 'noopener noreferrer' } })
+        : el('div', { cls: 'news-card' + featured });
+      const meta = [n.source, n.date ? fmtDot(n.date) : ''].filter(Boolean).join(' · ');
+      card.append(el('span', { cls: 'news-meta', text: meta || '대학 소식' }));
+      card.append(el('h3', { cls: 'news-title', text: n.title }));
+      if (n.summary) card.append(el('p', { cls: 'news-sum', text: n.summary }));
+      if (url) {
+        const open = el('span', { cls: 'news-open' });
+        open.append(document.createTextNode('원문 보기 '), el('span', { text: '→' }));
+        card.append(open);
+      }
+      grid.append(card);
+    });
+    if (!merged.length) grid.append(el('p', { cls: 'empty', text: '대학 소식이 아직 없어요. ‘최신 뉴스 새로 불러오기’를 눌러 보세요.' }));
+    const moreWrap = $('#newsMoreWrap');
+    const moreBtn = $('#newsMoreBtn');
+    if (!moreWrap || !moreBtn) return;
+    const rest = merged.length - shown;
+    if (rest > 0) {
+      moreWrap.hidden = false;
+      moreBtn.textContent = '더 보기 (' + rest + '건)';
+      moreBtn.onclick = function () { state.newsShown = shown + NEWS_PAGE; renderNews(); };
+    } else {
+      moreWrap.hidden = true;
+      moreBtn.textContent = '';
+      moreBtn.onclick = null;
+    }
+  }
+  function applyNewsPayload(payload) {
+    if (!payload) return false;
+    const normalized = normalizeNews(payload.news);
+    if (!normalized.length) return false;
+    state.autoNews = normalized;
+    newsUpdatedAt = payload.updated_at || '';
+    return true;
+  }
+  /* GitHub Pages에서는 같은 폴더의 news.json(자동 수집 결과)을 읽는다. 실패하거나 file:// 로 열면 큐레이션 5건을 그대로 보여 준다. */
+  let newsUpdatedAt = '';
+  function fmtUpdatedAt(s) {
+    if (!s) return '';
+    const d = new Date(s);
+    if (isNaN(d.getTime())) return '';
+    const k = new Date(d.getTime() + 9 * 3600 * 1000);
+    return k.getUTCFullYear() + '.' + pad2(k.getUTCMonth() + 1) + '.' + pad2(k.getUTCDate()) + '. '
+      + pad2(k.getUTCHours()) + ':' + pad2(k.getUTCMinutes()) + ' (한국 시간)';
+  }
+  function renderNewsUpdated() {
+    const n = $('#newsUpdated');
+    if (!n) return;
+    const t = fmtUpdatedAt(newsUpdatedAt);
+    n.textContent = t ? '자동 수집 시각 · ' + t : '';
+    n.hidden = !t;
+  }
+  async function loadNewsJsonFile() {
+    if (typeof fetch !== 'function') return null;
+    /* 파일을 두 번 눌러 file:// 로 열었을 때는 브라우저가 news.json 읽기를 막으므로 시도하지 않고 기본 5건을 쓴다. */
+    try { if (location.protocol === 'file:') return null; } catch (e) {}
+    try {
+      const r = await fetch('./news.json', { cache: 'no-store', headers: { 'Accept': 'application/json' } });
+      if (!r || !r.ok) return null;
+      const data = await r.json();
+      const isObj = data && typeof data === 'object' && !Array.isArray(data);
+      const list = isObj && Array.isArray(data.news) ? data.news : (Array.isArray(data) ? data : null);
+      if (!list || !normalizeNews(list).length) return null;
+      return { news: list, updated_at: isObj && data.updated_at ? String(data.updated_at) : '' };
+    } catch (e) { return null; }
+  }
+  function fetchNewsQuiet() {
+    if (VIEW_ONLY) return;
+    loadNewsJsonFile().then(function (payload) {
+      if (!payload) return;
+      const before = JSON.stringify(state.autoNews) + '|' + newsUpdatedAt;
+      if (!applyNewsPayload(payload)) return;
+      const after = JSON.stringify(state.autoNews) + '|' + newsUpdatedAt;
+      if (before !== after) renderNews();
+    });
+  }
+  function refreshNewsNow() {
+    if (VIEW_ONLY) return;
+    const b = $('#refreshNewsBtn');
+    if (!b || b.disabled) return;
+    const label = b.querySelector('.refresh-label');
+    b.disabled = true;
+    b.classList.add('is-loading');
+    if (label) label.textContent = '불러오는 중…';
+    function done() {
+      b.disabled = false;
+      b.classList.remove('is-loading');
+      if (label) label.textContent = '최신 뉴스 새로 불러오기';
+    }
+    const before = JSON.stringify(state.autoNews);
+    const prevKeys = {};
+    state.autoNews.forEach(function (n) { prevKeys[(n.url || '') + '|' + n.title] = true; });
+    loadNewsJsonFile().then(function (payload) {
+      done();
+      if (!payload) {
+        toast('뉴스를 불러오지 못했어요. 지금 보이는 목록을 그대로 보여 드려요.');
+        return;
+      }
+      applyNewsPayload(payload);
+      const after = JSON.stringify(state.autoNews);
+      const freshCount = state.autoNews.filter(function (n) { return !prevKeys[(n.url || '') + '|' + n.title]; }).length;
+      state.newsShown = NEWS_PAGE;
+      renderNewsUpdated();
+      renderNews();
+      if (after === before) {
+        toast('새로 들어온 뉴스가 없어요. (' + state.autoNews.length + '건 유지)');
+      } else if (freshCount > 0) {
+        toast('새 뉴스 ' + freshCount + '건을 불러왔어요.');
+      } else {
+        toast('뉴스 목록을 새로 불러왔어요. (' + state.autoNews.length + '건)');
+      }
+    }).catch(function () {
+      done();
+      toast('뉴스를 불러오지 못했어요. 지금 보이는 목록을 그대로 보여 드려요.');
+    });
+  }
+
+  /* ───────── 06 자주 가는 사이트 ───────── */
+  function renderLinks() {
+    const grid = $('#linkGrid');
+    grid.innerHTML = '';
+    if (!state.links.length) {
+      grid.append(el('p', { cls: 'empty', text: '아직 등록한 사이트가 없어요. 관리자 모드에서 자주 가는 사이트를 추가해 보세요.' }));
+      return;
+    }
+    state.links.forEach(function (l) {
+      const url = safeUrl(l.url);
+      const card = url
+        ? el('a', { cls: 'card link-card', attrs: { href: url, target: '_blank', rel: 'noopener noreferrer' } })
+        : el('div', { cls: 'card link-card' });
+      card.append(el('span', { cls: 'link-cat', text: l.cat || '기타' }));
+      card.append(el('h3', { cls: 'link-name', text: l.name || '사이트' }));
+      if (l.memo) card.append(el('p', { cls: 'link-memo', text: l.memo }));
+      card.append(el('span', { cls: 'link-domain', text: domainOf(url) }));
+      grid.append(card);
+    });
+  }
+
+  /* ───────── 07 방명록 ───────── */
+  function renderGuests() {
+    const list = $('#guestList');
+    list.innerHTML = '';
+    if (!state.guests.length) {
+      list.append(el('li', { cls: 'empty', text: '아직 남겨진 방명록이 없어요. 첫 번째 한마디를 남겨 주세요.' }));
+      return;
+    }
+    state.guests.forEach(function (g) {
+      const item = el('li', { cls: 'guest-item' });
+      const top = el('div', { cls: 'guest-top' });
+      top.append(el('strong', { cls: 'guest-name', text: g.name || '이름 없음' }));
+      top.append(el('time', { cls: 'guest-date', text: fmtDot(g.date), attrs: g.date ? { datetime: g.date } : null }));
+      if (isAdminOn()) {
+        top.append(btn('삭제', 'ghost xs danger', function () { deleteRecord('guest.' + g.id, '방명록 글을 삭제했어요.'); }));
+      }
+      item.append(top, el('p', { cls: 'guest-text', text: g.text || '' }));
+      list.append(item);
+    });
+  }
+
+  /* ───────── 삭제 + 되돌리기 ───────── */
+  function deleteRecord(key, msg) {
+    const raw = store.get(key, null);
+    if (raw === null) return;
+    store.del(key);
+    reloadAndRender();
+    toast(msg, function () {
+      store.set(key, raw);
+      reloadAndRender();
+      toast('되돌렸어요.');
+    });
+  }
+
+  /* ───────── 관리자 상태 표시 ───────── */
+  function updateAdminUi() {
+    const on = isAdminOn();
+    $$('.admin-open-label').forEach(function (n) { n.textContent = on ? '관리자 모드' : '관리자'; });
+    $$('[data-admin-open]').forEach(function (n) { n.classList.toggle('is-unlocked', on); });
+    document.body.classList.toggle('is-admin', on);
+  }
+
+  /* ───────── 관리자 모달 ───────── */
+  function openAdmin(tab) {
+    if (tab && tab !== 'last') state.adminTab = tab;
+    state.pinPurpose = 'admin';
+    openLayer('adminLayer');
+    renderAdmin();
+    if (!VIEW_ONLY && !isAdminOn()) {
+      setTimeout(function () { const i = $('#pinInput'); if (i) i.focus(); }, 80);
+    }
+  }
+  function renderAdmin() {
+    const unlocked = isAdminOn();
+    $('#adminLockView').hidden = unlocked || VIEW_ONLY;
+    $('#adminViewOnly').hidden = !VIEW_ONLY;
+    $('#adminPanel').hidden = !(unlocked && !VIEW_ONLY);
+    $('#adminSub').textContent = VIEW_ONLY
+      ? '보기 전용 화면이에요.'
+      : (unlocked ? '이 창에서 바로 등록 · 수정 · 삭제할 수 있어요.'
+        : (state.pinPurpose === 'week' ? 'PIN을 입력하면 주간 시간표 관리 창이 바로 열려요.' : 'PIN을 입력하면 관리자 모드가 열려요.'));
+    const lockLead = $('#adminLockLead');
+    if (lockLead) lockLead.textContent = state.pinPurpose === 'week' ? '주간 시간표를 고치려면 PIN이 필요해요.' : '이 홈페이지는 나만 고칠 수 있어요.';
+    const hint = $('#pinHint');
+    hint.textContent = '';
+    const pinChanged = SERVER.available ? SERVER.pinCustom : (store.get('pin', PIN_DEFAULT) !== PIN_DEFAULT);
+    if (!pinChanged) {
+      hint.append('기본 PIN은 ', el('strong', { text: PIN_DEFAULT }), '이에요. 관리자 모드에서 바꿀 수 있어요.');
+    } else {
+      hint.append('PIN을 바꿔 두었어요. (처음 기본 PIN은 ', el('strong', { text: PIN_DEFAULT }), ')');
+    }
+    if (unlocked && !VIEW_ONLY) {
+      renderAdminTabs();
+      renderAdminPane();
+    }
+  }
+  function renderAdminTabs() {
+    const wrap = $('#adminTabs');
+    wrap.innerHTML = '';
+    ADMIN_TABS.forEach(function (pair) {
+      const key = pair[0], label = pair[1];
+      const b = el('button', {
+        cls: 'admin-tab' + (state.adminTab === key ? ' is-active' : ''),
+        text: label,
+        attrs: { type: 'button', role: 'tab', 'aria-selected': state.adminTab === key ? 'true' : 'false' }
+      });
+      b.addEventListener('click', function () { state.adminTab = key; renderAdminTabs(); renderAdminPane(); });
+      wrap.append(b);
+    });
+  }
+  function renderAdminPane() {
+    const box = $('#adminBody');
+    box.innerHTML = '';
+    if (state.adminTab === 'schedule') buildScheduleManager(box);
+    else if (state.adminTab === 'diary') buildDiaryPane(box);
+    else if (state.adminTab === 'links') buildLinksPane(box);
+    else if (state.adminTab === 'news') buildNewsPane(box);
+    else if (state.adminTab === 'guest') buildGuestPane(box);
+    else buildProfilePane(box);
+  }
+
+  /* ───────── 주간 시간표 관리 (팝업 · 관리자 탭 공용) ───────── */
+  function weekTotals() {
+    const out = {};
+    DAY_ORDER.forEach(function (d) { out[d] = { mins: 0, count: 0 }; });
+    state.schedule.forEach(function (it) {
+      const d = Number(it.day);
+      if (!out[d]) return;
+      const m = scheduleMinutes(it);
+      if (m > 0) { out[d].mins += m; out[d].count += 1; }
+    });
+    return out;
+  }
+  function renderWeekPane() {
+    const box = $('#weekBody');
+    if (!box) return;
+    box.innerHTML = '';
+    buildScheduleManager(box);
+  }
+  function renderWeekOrAdmin() {
+    if (openLayerId === 'weekLayer') renderWeekPane();
+    else if (openLayerId === 'adminLayer' && isAdminOn()) renderAdminPane();
+    else reloadAndRender();
+  }
+  function openWeekPopup() {
+    if (VIEW_ONLY) return;
+    state.adminSchedDay = state.day;
+    state.edit.schedule = null;
+    state.copyJob = null;
+    state.copyTargets = [];
+    openLayer('weekLayer');
+    renderWeekPane();
+  }
+  function openWeekManager() {
+    if (VIEW_ONLY) return;
+    if (isAdminOn()) { openWeekPopup(); return; }
+    /* 잠금 상태: PIN 입력 팝업을 먼저 연 뒤, 맞으면 곧바로 주간 시간표 관리 팝업으로 이동 */
+    state.pinPurpose = 'week';
+    openLayer('adminLayer');
+    renderAdmin();
+    setTimeout(function () { const i = $('#pinInput'); if (i) i.focus(); }, 80);
+  }
+
+  function buildScheduleManager(box) {
+    const editing = state.edit.schedule;
+    const selDay = DAY_ORDER.indexOf(Number(state.adminSchedDay)) === -1 ? kst().getUTCDay() : Number(state.adminSchedDay);
+    const totals = weekTotals();
+    const todayIdx = kst().getUTCDay();
+    const maxMins = Math.max.apply(null, DAY_ORDER.map(function (d) { return totals[d].mins; }).concat([1]));
+    const root = (box.closest && box.closest('.modal-body')) || box;
+
+    /* 주간 한눈에 보기 */
+    const ov = el('div', { cls: 'week-overview' });
+    const ovTitle = el('p', { cls: 'week-overview-title' });
+    ovTitle.append(
+      el('span', { text: '이번 주 한눈에 보기' }),
+      el('span', { cls: 'week-overview-total', text: '주간 합계 ' + fmtDur(DAY_ORDER.reduce(function (sum, d) { return sum + totals[d].mins; }, 0)) })
+    );
+    ov.append(ovTitle);
+    const ovList = el('ul', { cls: 'week-ov-list' });
+    DAY_ORDER.forEach(function (d) {
+      const t = totals[d];
+      const li = el('li');
+      const b = el('button', {
+        cls: 'week-ov-row' + (d === selDay ? ' is-active' : '') + (d === todayIdx ? ' is-today' : ''),
+        attrs: { type: 'button', 'aria-label': WEEK[d] + '요일 일정 보기 · ' + fmtDur(t.mins) + ' · ' + t.count + '개' }
+      });
+      b.append(el('span', { cls: 'week-ov-day', text: WEEK[d] }));
+      const bar = el('span', { cls: 'week-ov-bar' });
+      const fill = el('i');
+      fill.style.width = (t.mins ? Math.max(4, Math.round(t.mins / maxMins * 100)) : 0) + '%';
+      bar.append(fill);
+      b.append(bar);
+      b.append(el('span', { cls: 'week-ov-meta', text: (t.mins ? fmtDur(t.mins) : '일정 없음') + ' · ' + t.count + '개' }));
+      b.addEventListener('click', function () {
+        state.adminSchedDay = d;
+        state.edit.schedule = null;
+        state.copyJob = null;
+        state.copyTargets = [];
+        renderWeekOrAdmin();
+      });
+      li.append(b);
+      ovList.append(li);
+    });
+    ov.append(ovList);
+    box.append(ov);
+
+    /* 요일 탭 (월~일) */
+    const filter = el('div', { cls: 'week-day-tabs', attrs: { role: 'tablist', 'aria-label': '요일 선택' } });
+    DAY_ORDER.forEach(function (d) {
+      const b = el('button', {
+        cls: 'day-tab' + (selDay === d ? ' is-active' : ''),
+        text: WEEK[d],
+        attrs: { type: 'button', role: 'tab', 'aria-selected': selDay === d ? 'true' : 'false', 'aria-label': WEEK[d] + '요일 일정 편집' }
+      });
+      b.addEventListener('click', function () {
+        state.adminSchedDay = d;
+        state.edit.schedule = null;
+        state.copyJob = null;
+        state.copyTargets = [];
+        renderWeekOrAdmin();
+      });
+      filter.append(b);
+    });
+    box.append(filter);
+
+    const dayItems = state.schedule.filter(function (it) { return Number(it.day) === selDay; })
+      .sort(function (a, b) { return parseHM(a.start) - parseHM(b.start); });
+    const dayTotal = dayItems.reduce(function (sum, it) { return sum + scheduleMinutes(it); }, 0);
+
+    /* 요일 요약 + 전체 복사 버튼 */
+    const dayHead = el('div', { cls: 'week-day-head' });
+    const headText = el('div');
+    headText.append(el('h3', { cls: 'week-day-title', text: WEEK[selDay] + '요일 일정 · ' + dayItems.length + '개' }));
+    headText.append(el('p', { cls: 'week-day-total', text: dayTotal ? '합계 ' + fmtDur(dayTotal) + ' · 이 요일 일정을 다른 요일로 복사할 수 있어요.' : '아직 등록된 일정이 없어요. 아래에서 첫 일정을 추가해 보세요.' }));
+    dayHead.append(headText);
+    if (dayItems.length) {
+      dayHead.append(btn('이 날 전체 복사', 'ghost sm', function () {
+        state.copyJob = { day: selDay, itemId: null, label: WEEK[selDay] + '요일 일정 전체' };
+        state.copyTargets = [];
+        renderWeekOrAdmin();
+        const p = root.querySelector('.copy-panel');
+        if (p && p.scrollIntoView) p.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }));
+    }
+    box.append(dayHead);
+
+    /* 다른 요일로 복사 패널 */
+    if (state.copyJob) {
+      const job = state.copyJob;
+      const srcDay = Number(job.day);
+      const panel = el('div', { cls: 'copy-panel', attrs: { role: 'region', 'aria-label': '다른 요일로 복사' } });
+      panel.append(el('p', { cls: 'copy-panel-title', text: '‘' + job.label + '’을 어느 요일에 복사할까요? (여러 요일 선택 가능)' }));
+      const dayRow = el('div', { cls: 'copy-days' });
+      DAY_ORDER.forEach(function (d) {
+        if (d === srcDay) return;
+        const on = state.copyTargets.indexOf(d) !== -1;
+        const b = el('button', {
+          cls: 'copy-day',
+          text: WEEK[d],
+          attrs: { type: 'button', 'aria-pressed': on ? 'true' : 'false', 'aria-label': WEEK[d] + '요일로 복사' }
+        });
+        b.addEventListener('click', function () {
+          const i = state.copyTargets.indexOf(d);
+          if (i === -1) state.copyTargets.push(d); else state.copyTargets.splice(i, 1);
+          renderWeekOrAdmin();
+        });
+        dayRow.append(b);
+      });
+      panel.append(dayRow);
+      const pacts = el('div', { cls: 'copy-panel-acts' });
+      pacts.append(btn('취소', 'ghost sm', function () {
+        state.copyJob = null; state.copyTargets = [];
+        renderWeekOrAdmin();
+      }));
+      const go = btn('복사하기', 'primary sm', function () {
+        if (!state.copyTargets.length) { toast('복사할 요일을 먼저 골라 주세요.'); return; }
+        const targets = state.copyTargets.slice();
+        const itemsToCopy = job.itemId === null
+          ? state.schedule.filter(function (it) { return Number(it.day) === srcDay; })
+          : state.schedule.filter(function (it) { return it.id === job.itemId; });
+        let orderBase = state.schedule.reduce(function (m, x) { return Math.max(m, x.order || 0); }, 0);
+        let n = 0;
+        targets.forEach(function (d) {
+          itemsToCopy.forEach(function (src) {
+            orderBase += 1; n += 1;
+            store.set('schedule.' + uid('sch_'), {
+              day: Number(d), start: src.start, end: src.end, activity: src.activity,
+              cat: src.cat, memo: src.memo || '', order: orderBase
+            });
+          });
+        });
+        state.copyJob = null; state.copyTargets = [];
+        reloadAndRender();
+        toast(targets.map(function (d) { return WEEK[d]; }).join('·') + '요일에 일정 ' + n + '개를 복사했어요.');
+      });
+      go.disabled = !state.copyTargets.length;
+      pacts.append(go);
+      panel.append(pacts);
+      box.append(panel);
+    }
+
+    /* 일정 추가 · 수정 폼 */
+    const form = el('form', { cls: 'admin-form', attrs: { novalidate: true } });
+    form.append(el('h3', { cls: 'admin-form-title', text: editing ? '일정 고치기' : '일정 추가' }));
+    const daySel = el('select', { attrs: { 'aria-label': '요일' } });
+    DAY_ORDER.forEach(function (d) {
+      const o = el('option', { text: WEEK[d] + '요일', attrs: { value: String(d) } });
+      if (d === (editing ? Number(editing.day) : selDay)) o.selected = true;
+      daySel.append(o);
+    });
+    const startIn = el('input', { attrs: { type: 'time', value: editing ? editing.start : '', required: true, 'aria-label': '시작 시간' } });
+    const endIn = el('input', { attrs: { type: 'time', value: editing ? editing.end : '', required: true, 'aria-label': '종료 시간' } });
+    const row1 = el('div', { cls: 'admin-grid g3' });
+    row1.append(field('요일', daySel), field('시작', startIn), field('종료', endIn));
+    form.append(row1);
+    const durHint = el('p', { cls: 'dur-hint' });
+    function updateDur() {
+      const s = parseHM(startIn.value), e = parseHM(endIn.value);
+      if (isFinite(s) && isFinite(e) && e > s) durHint.textContent = '소요 시간 · ' + fmtDur(e - s);
+      else if (isFinite(s) && isFinite(e) && e <= s) durHint.textContent = '종료 시간은 시작 시간보다 늦어야 해요.';
+      else durHint.textContent = '시작과 종료 시간을 넣으면 소요 시간이 자동으로 계산돼요.';
+    }
+    startIn.addEventListener('input', updateDur);
+    endIn.addEventListener('input', updateDur);
+    updateDur();
+
+    const actIn = el('input', { attrs: { type: 'text', maxlength: '40', required: true, placeholder: '예: 국어 · 수학 수능 공부', value: editing ? editing.activity : '' } });
+    const catSel = el('select', { attrs: { 'aria-label': '분류' } });
+    CATS.forEach(function (c) {
+      const o = el('option', { text: c.label, attrs: { value: c.key } });
+      if (c.key === (editing ? editing.cat : 'study')) o.selected = true;
+      catSel.append(o);
+    });
+    const row2 = el('div', { cls: 'admin-grid g2' });
+    row2.append(field('활동', actIn), field('분류', catSel));
+    form.append(row2);
+    const memoIn = el('input', { attrs: { type: 'text', maxlength: '60', placeholder: '메모 (선택)', value: editing ? (editing.memo || '') : '' } });
+    form.append(field('메모', memoIn));
+    form.append(durHint);
+    const err = el('p', { cls: 'form-err', attrs: { role: 'alert', hidden: true } });
+    form.append(err);
+    const actions = el('div', { cls: 'form-actions' });
+    actions.append(el('button', { cls: 'btn primary', text: editing ? '수정 저장' : '일정 추가', attrs: { type: 'submit' } }));
+    if (editing) actions.append(btn('취소', 'ghost', function () { state.edit.schedule = null; renderWeekOrAdmin(); }));
+    form.append(actions);
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      const day = Number(daySel.value);
+      const start = startIn.value, end = endIn.value;
+      const activity = actIn.value.trim();
+      const cat = catSel.value, memo = memoIn.value.trim();
+      const s = parseHM(start), e = parseHM(end);
+      if (!activity) { err.textContent = '활동 이름을 적어 주세요.'; err.hidden = false; actIn.focus(); return; }
+      if (!isFinite(s) || !isFinite(e)) { err.textContent = '시작 시간과 종료 시간을 모두 넣어 주세요.'; err.hidden = false; return; }
+      if (e <= s) { err.textContent = '종료 시간은 시작 시간보다 늦어야 해요.'; err.hidden = false; endIn.focus(); return; }
+      err.hidden = true;
+      let id, order;
+      if (editing) { id = editing.id; order = editing.order || 0; }
+      else { id = uid('sch_'); order = state.schedule.reduce(function (m, x) { return Math.max(m, x.order || 0); }, 0) + 1; }
+      store.set('schedule.' + id, { day: day, start: start, end: end, activity: activity, cat: cat, memo: memo, order: order });
+      state.edit.schedule = null;
+      state.adminSchedDay = day;
+      reloadAndRender();
+      toast(editing ? '일정을 고쳤어요.' : '일정을 추가했어요.');
+    });
+    box.append(form);
+
+    /* 요일별 일정 목록 (수정 · 복사 · 삭제) */
+    const listBox = el('div', { cls: 'admin-list' });
+    listBox.append(el('h3', { cls: 'admin-list-title', text: WEEK[selDay] + '요일 일정 목록 · ' + dayItems.length + '개' }));
+    if (!dayItems.length) listBox.append(el('p', { cls: 'empty', text: '이 요일에 등록된 일정이 없어요. 위에서 첫 일정을 추가해 보세요.' }));
+    dayItems.forEach(function (it) {
+      const cat = CAT_MAP[it.cat] || CAT_MAP.daily;
+      const dot = el('span', { cls: 'legend-dot' });
+      dot.style.background = cat.color;
+      const main = el('div', { cls: 'admin-item-main' });
+      const top = el('div', { cls: 'week-item-top' });
+      top.append(el('span', { cls: 'week-item-time', text: it.start + '–' + it.end }), el('strong', { cls: 'admin-item-title', text: it.activity || '일정' }));
+      main.append(top);
+      main.append(el('span', { cls: 'admin-item-meta', text: fmtDur(scheduleMinutes(it)) + ' · ' + cat.label + (it.memo ? ' · ' + it.memo : '') }));
+      const acts = el('div', { cls: 'admin-item-acts' });
+      acts.append(btn('수정', 'ghost xs', function () {
+        state.edit.schedule = it;
+        state.adminSchedDay = Number(it.day);
+        renderWeekOrAdmin();
+        const f = root.querySelector('.admin-form');
+        if (f && f.scrollIntoView) f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }));
+      acts.append(btn('복사', 'ghost xs', function () {
+        state.copyJob = { day: selDay, itemId: it.id, label: (it.activity || '일정') + ' (' + WEEK[selDay] + ' ' + it.start + '–' + it.end + ')' };
+        state.copyTargets = [];
+        renderWeekOrAdmin();
+        const p = root.querySelector('.copy-panel');
+        if (p && p.scrollIntoView) p.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }));
+      acts.append(btn('삭제', 'ghost xs danger', function () {
+        if (state.edit.schedule && state.edit.schedule.id === it.id) state.edit.schedule = null;
+        deleteRecord('schedule.' + it.id, '일정을 삭제했어요.');
+      }));
+      listBox.append(el('div', { cls: 'admin-item' }, dot, main, acts));
+    });
+    box.append(listBox);
+  }
+
+  /* 관리자 · 일기 */
+  function buildDiaryPane(box) {
+    const editing = state.edit.diary;
+    const form = el('form', { cls: 'admin-form', attrs: { novalidate: true } });
+    form.append(el('h3', { cls: 'admin-form-title', text: editing ? '일기 고치기' : '새 일기 쓰기' }));
+    const dateIn = el('input', { attrs: { type: 'date', value: editing ? (editing.date || dateStr()) : dateStr(), required: true } });
+    const titleIn = el('input', { attrs: { type: 'text', maxlength: '60', placeholder: '제목 (선택)', value: editing ? (editing.title || '') : '' } });
+    const row = el('div', { cls: 'admin-grid g2' });
+    row.append(field('날짜', dateIn), field('제목', titleIn));
+    form.append(row);
+    const textIn = el('textarea', { attrs: { rows: '6', maxlength: '4000', required: true, placeholder: '오늘 하루를 적어 보세요.' } });
+    textIn.value = editing ? (editing.text || '') : '';
+    form.append(field('내용', textIn));
+    const err = el('p', { cls: 'form-err', attrs: { role: 'alert', hidden: true } });
+    form.append(err);
+    const actions = el('div', { cls: 'form-actions' });
+    actions.append(el('button', { cls: 'btn primary', text: editing ? '수정 저장' : '일기 저장', attrs: { type: 'submit' } }));
+    if (editing) actions.append(btn('취소', 'ghost', function () { state.edit.diary = null; renderAdminPane(); }));
+    form.append(actions);
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      const date = dateIn.value || dateStr();
+      const title = titleIn.value.trim();
+      const text = textIn.value.trim();
+      if (!text) { err.textContent = '일기 내용을 적어 주세요.'; err.hidden = false; textIn.focus(); return; }
+      err.hidden = true;
+      let id, order;
+      if (editing) { id = editing.id; order = editing.order || 0; }
+      else { id = uid('dr_'); order = state.diary.reduce(function (m, x) { return Math.max(m, x.order || 0); }, 0) + 1; }
+      store.set('diary.' + id, { date: date, title: title, text: text, order: order });
+      state.edit.diary = null;
+      reloadAndRender();
+      toast(editing ? '일기를 고쳤어요.' : '일기를 저장했어요.');
+    });
+    box.append(form);
+
+    const listBox = el('div', { cls: 'admin-list' });
+    listBox.append(el('h3', { cls: 'admin-list-title', text: '쓴 일기 · ' + state.diary.length + '편' }));
+    if (!state.diary.length) listBox.append(el('p', { cls: 'empty', text: '아직 쓴 일기가 없어요.' }));
+    state.diary.forEach(function (d) {
+      const main = el('div', { cls: 'admin-item-main' });
+      main.append(el('strong', { cls: 'admin-item-title', text: (d.title ? d.title + ' · ' : '') + fmtKo(d.date) }));
+      const t = d.text || '';
+      main.append(el('span', { cls: 'admin-item-meta', text: t.slice(0, 70) + (t.length > 70 ? '…' : '') }));
+      const acts = el('div', { cls: 'admin-item-acts' });
+      acts.append(btn('수정', 'ghost xs', function () { state.edit.diary = d; renderAdminPane(); }));
+      acts.append(btn('삭제', 'ghost xs danger', function () {
+        if (state.edit.diary && state.edit.diary.id === d.id) state.edit.diary = null;
+        deleteRecord('diary.' + d.id, '일기를 삭제했어요.');
+      }));
+      listBox.append(el('div', { cls: 'admin-item single' }, main, acts));
+    });
+    box.append(listBox);
+  }
+
+  /* 관리자 · 자주 가는 사이트 */
+  function buildLinksPane(box) {
+    const editing = state.edit.link;
+    const form = el('form', { cls: 'admin-form', attrs: { novalidate: true } });
+    form.append(el('h3', { cls: 'admin-form-title', text: editing ? '사이트 고치기' : '사이트 추가' }));
+    const nameIn = el('input', { attrs: { type: 'text', maxlength: '40', required: true, placeholder: '예: 서울대학교 입학처', value: editing ? editing.name : '' } });
+    const urlIn = el('input', { attrs: { type: 'url', inputmode: 'url', maxlength: '300', required: true, placeholder: 'https://...', value: editing ? editing.url : '' } });
+    const row = el('div', { cls: 'admin-grid g2' });
+    row.append(field('사이트 이름', nameIn), field('주소 (URL)', urlIn));
+    form.append(row);
+    const memoIn = el('input', { attrs: { type: 'text', maxlength: '80', placeholder: '한 줄 메모 (선택)', value: editing ? (editing.memo || '') : '' } });
+    const catSel = el('select', { attrs: { 'aria-label': '카테고리' } });
+    LINK_CATS.forEach(function (c) {
+      const o = el('option', { text: c, attrs: { value: c } });
+      if (c === (editing ? editing.cat : '입시')) o.selected = true;
+      catSel.append(o);
+    });
+    const row2 = el('div', { cls: 'admin-grid g2' });
+    row2.append(field('한 줄 메모', memoIn), field('카테고리', catSel));
+    form.append(row2);
+    const err = el('p', { cls: 'form-err', attrs: { role: 'alert', hidden: true } });
+    form.append(err);
+    const actions = el('div', { cls: 'form-actions' });
+    actions.append(el('button', { cls: 'btn primary', text: editing ? '수정 저장' : '사이트 추가', attrs: { type: 'submit' } }));
+    if (editing) actions.append(btn('취소', 'ghost', function () { state.edit.link = null; renderAdminPane(); }));
+    form.append(actions);
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      const name = nameIn.value.trim();
+      const url = safeUrl(urlIn.value);
+      const memo = memoIn.value.trim();
+      const cat = catSel.value;
+      if (!name) { err.textContent = '사이트 이름을 적어 주세요.'; err.hidden = false; nameIn.focus(); return; }
+      if (!url) { err.textContent = '주소를 https://... 형식으로 바르게 적어 주세요.'; err.hidden = false; urlIn.focus(); return; }
+      err.hidden = true;
+      let id, order;
+      if (editing) { id = editing.id; order = editing.order || 0; }
+      else { id = uid('lk_'); order = state.links.reduce(function (m, x) { return Math.max(m, x.order || 0); }, 0) + 1; }
+      store.set('link.' + id, { name: name, url: url, memo: memo, cat: cat, order: order });
+      state.edit.link = null;
+      reloadAndRender();
+      toast(editing ? '사이트를 고쳤어요.' : '사이트를 추가했어요.');
+    });
+    box.append(form);
+
+    const listBox = el('div', { cls: 'admin-list' });
+    listBox.append(el('h3', { cls: 'admin-list-title', text: '등록한 사이트 · ' + state.links.length + '개' }));
+    if (!state.links.length) listBox.append(el('p', { cls: 'empty', text: '아직 등록한 사이트가 없어요.' }));
+    state.links.forEach(function (l) {
+      const main = el('div', { cls: 'admin-item-main' });
+      main.append(el('strong', { cls: 'admin-item-title', text: l.name || '사이트' }));
+      main.append(el('span', { cls: 'admin-item-meta', text: (l.cat || '기타') + ' · ' + (g_domain(l.url)) + (l.memo ? ' · ' + l.memo : '') }));
+      const acts = el('div', { cls: 'admin-item-acts' });
+      acts.append(btn('수정', 'ghost xs', function () { state.edit.link = l; renderAdminPane(); }));
+      acts.append(btn('삭제', 'ghost xs danger', function () {
+        if (state.edit.link && state.edit.link.id === l.id) state.edit.link = null;
+        deleteRecord('link.' + l.id, '사이트를 삭제했어요.');
+      }));
+      listBox.append(el('div', { cls: 'admin-item single' }, main, acts));
+    });
+    box.append(listBox);
+  }
+  function g_domain(u) { return domainOf(safeUrl(u)); }
+
+  /* 관리자 · 대학 소식(직접 추가분) */
+  function buildNewsPane(box) {
+    box.append(el('p', { cls: 'admin-note', text: '자동으로 모아 온 최신 뉴스와 함께 ‘미디어과 대학 소식’에 보여요. 여기에서는 새 소식을 더하거나, 직접 추가한 소식을 고치고 지울 수 있어요.' }));
+    const editing = state.edit.news;
+    const form = el('form', { cls: 'admin-form', attrs: { novalidate: true } });
+    form.append(el('h3', { cls: 'admin-form-title', text: editing ? '소식 고치기' : '새 소식 추가' }));
+    const titleIn = el('input', { attrs: { type: 'text', maxlength: '100', required: true, placeholder: '예: 2027 수시 미디어학과 모집 인원 정리', value: editing ? editing.title : '' } });
+    form.append(field('제목', titleIn));
+    const srcIn = el('input', { attrs: { type: 'text', maxlength: '40', placeholder: '예: 베리타스알파', value: editing ? (editing.source || '') : '' } });
+    const dateIn = el('input', { attrs: { type: 'date', value: editing ? (editing.date || dateStr()) : dateStr() } });
+    const row = el('div', { cls: 'admin-grid g2' });
+    row.append(field('출처', srcIn), field('날짜', dateIn));
+    form.append(row);
+    const urlIn = el('input', { attrs: { type: 'url', inputmode: 'url', maxlength: '400', required: true, placeholder: 'https://...', value: editing ? (editing.url || '') : '' } });
+    form.append(field('링크', urlIn));
+    const sumIn = el('textarea', { attrs: { rows: '2', maxlength: '200', placeholder: '한 줄 요약 (선택)' } });
+    sumIn.value = editing ? (editing.summary || '') : '';
+    form.append(field('한 줄 요약', sumIn));
+    const err = el('p', { cls: 'form-err', attrs: { role: 'alert', hidden: true } });
+    form.append(err);
+    const actions = el('div', { cls: 'form-actions' });
+    actions.append(el('button', { cls: 'btn primary', text: editing ? '수정 저장' : '소식 추가', attrs: { type: 'submit' } }));
+    if (editing) actions.append(btn('취소', 'ghost', function () { state.edit.news = null; renderAdminPane(); }));
+    form.append(actions);
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      const title = titleIn.value.trim();
+      const source = srcIn.value.trim();
+      const date = dateIn.value || dateStr();
+      const url = safeUrl(urlIn.value);
+      const summary = sumIn.value.trim();
+      if (!title) { err.textContent = '소식 제목을 적어 주세요.'; err.hidden = false; titleIn.focus(); return; }
+      if (!url) { err.textContent = '링크 주소를 https://... 형식으로 바르게 적어 주세요.'; err.hidden = false; urlIn.focus(); return; }
+      err.hidden = true;
+      let id, order;
+      if (editing) { id = editing.id; order = editing.order || 0; }
+      else { id = uid('nw_'); order = state.news.reduce(function (m, x) { return Math.max(m, x.order || 0); }, 0) + 1; }
+      store.set('news.' + id, { title: title, source: source, date: date, url: url, summary: summary, order: order });
+      state.edit.news = null;
+      reloadAndRender();
+      toast(editing ? '소식을 고쳤어요.' : '소식을 추가했어요.');
+    });
+    box.append(form);
+
+    const listBox = el('div', { cls: 'admin-list' });
+    listBox.append(el('h3', { cls: 'admin-list-title', text: '직접 추가한 소식 · ' + state.news.length + '개' }));
+    if (!state.news.length) listBox.append(el('p', { cls: 'empty', text: '아직 직접 추가한 소식이 없어요.' }));
+    state.news.forEach(function (n) {
+      const main = el('div', { cls: 'admin-item-main' });
+      main.append(el('strong', { cls: 'admin-item-title', text: n.title || '제목 없는 소식' }));
+      main.append(el('span', { cls: 'admin-item-meta', text: [n.source, n.date ? fmtDot(n.date) : ''].filter(Boolean).join(' · ') + ' · ' + g_domain(n.url) }));
+      const acts = el('div', { cls: 'admin-item-acts' });
+      acts.append(btn('수정', 'ghost xs', function () { state.edit.news = n; renderAdminPane(); }));
+      acts.append(btn('삭제', 'ghost xs danger', function () {
+        if (state.edit.news && state.edit.news.id === n.id) state.edit.news = null;
+        deleteRecord('news.' + n.id, '소식을 삭제했어요.');
+      }));
+      listBox.append(el('div', { cls: 'admin-item single' }, main, acts));
+    });
+    box.append(listBox);
+  }
+
+  /* 관리자 · 방명록 */
+  function buildGuestPane(box) {
+    box.append(el('p', { cls: 'admin-note', text: '방명록에 남겨진 글을 확인하고, 스팸이나 지우고 싶은 글을 삭제할 수 있어요.' }));
+    const listBox = el('div', { cls: 'admin-list' });
+    listBox.append(el('h3', { cls: 'admin-list-title', text: '방명록 · ' + state.guests.length + '개' }));
+    if (!state.guests.length) listBox.append(el('p', { cls: 'empty', text: '아직 방명록에 남겨진 글이 없어요.' }));
+    state.guests.forEach(function (g) {
+      const main = el('div', { cls: 'admin-item-main' });
+      main.append(el('strong', { cls: 'admin-item-title', text: (g.name || '이름 없음') + ' · ' + fmtDot(g.date) }));
+      main.append(el('span', { cls: 'admin-item-meta', text: g.text || '' }));
+      const acts = el('div', { cls: 'admin-item-acts' });
+      acts.append(btn('삭제', 'ghost xs danger', function () { deleteRecord('guest.' + g.id, '방명록 글을 삭제했어요.'); }));
+      listBox.append(el('div', { cls: 'admin-item single' }, main, acts));
+    });
+    box.append(listBox);
+  }
+
+  /* 관리자 · 소개 · 연보 · PIN 설정 */
+  function buildProfilePane(box) {
+    /* 기록 저장 위치 안내 · 내 기록 백업/되돌리기 (GitHub Pages: 브라우저 저장소만 사용) */
+    const dbBox = el('div', { cls: 'admin-form' });
+    dbBox.append(el('h3', { cls: 'admin-form-title', text: '기록 저장과 백업' }));
+    dbBox.append(el('p', { cls: 'admin-note', text: '일정 · 일기 · 생각 노트 · 자주 가는 사이트 · 대학 소식 · 연보 · 방명록 · 소개 설정은 모두 이 브라우저의 저장소(localStorage)에만 저장돼요. 서버로 보내지 않으니 이 기기의 이 브라우저에서만 볼 수 있고, 다른 기기나 브라우저로 옮길 때는 아래 백업 파일을 써 주세요. 브라우저의 인터넷 기록(저장 데이터)을 지우면 함께 지워지니 가끔 백업해 두면 안전해요.' }));
+    const bkActs = el('div', { cls: 'form-actions' });
+    bkActs.append(btn('내 기록 파일로 백업 (JSON)', 'ghost', function () { downloadBackup(); }));
+    const fileIn = el('input', { attrs: { type: 'file', accept: '.json,application/json', hidden: true } });
+    fileIn.addEventListener('change', function () {
+      const f = fileIn.files && fileIn.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = function () {
+        const txt = String(reader.result || '');
+        let looksLikeBackup = false;
+        try { looksLikeBackup = !!JSON.parse(txt).data; } catch (e) { looksLikeBackup = false; }
+        if (!looksLikeBackup) { toast('이 파일은 이 홈페이지의 백업 파일이 아니에요.'); fileIn.value = ''; return; }
+        if (!window.confirm('지금 이 브라우저에 저장된 기록을 백업 파일의 내용으로 되돌릴까요?\n(같은 항목은 백업 파일 내용으로 바뀝니다.)')) { fileIn.value = ''; return; }
+        const n = restoreBackupText(txt);
+        fileIn.value = '';
+        if (n < 0) { toast('백업 파일을 읽지 못했어요.'); return; }
+        toast('기록 ' + n + '건을 되돌렸어요. 화면을 새로 고칩니다.');
+        setTimeout(function () { location.reload(); }, 900);
+      };
+      reader.onerror = function () { toast('백업 파일을 읽지 못했어요.'); fileIn.value = ''; };
+      reader.readAsText(f);
+    });
+    bkActs.append(btn('백업 파일로 되돌리기', 'ghost', function () { fileIn.click(); }), fileIn);
+    dbBox.append(bkActs);
+    box.append(dbBox);
+
+    /* 소개 문구 */
+    const form = el('form', { cls: 'admin-form', attrs: { novalidate: true } });
+    form.append(el('h3', { cls: 'admin-form-title', text: '소개 문구' }));
+    const introIn = el('textarea', { attrs: { rows: '4', maxlength: '500' } });
+    introIn.value = store.get('profile.intro', DEFAULTS.intro);
+    const mottoIn = el('input', { attrs: { type: 'text', maxlength: '120', value: store.get('profile.motto', DEFAULTS.motto) } });
+    form.append(field('이런 사람이에요', introIn), field('한 줄 다짐', mottoIn));
+    const acts = el('div', { cls: 'form-actions' });
+    acts.append(el('button', { cls: 'btn primary', text: '소개 문구 저장', attrs: { type: 'submit' } }));
+    form.append(acts);
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      store.set('profile.intro', introIn.value.trim() || DEFAULTS.intro);
+      store.set('profile.motto', mottoIn.value.trim() || DEFAULTS.motto);
+      renderProfile();
+      toast('소개 문구를 저장했어요.');
+    });
+    box.append(form);
+
+    /* 연보 */
+    const editing = state.edit.chron;
+    const cForm = el('form', { cls: 'admin-form', attrs: { novalidate: true } });
+    cForm.append(el('h3', { cls: 'admin-form-title', text: editing ? '연보 고치기' : '연보 추가' }));
+    const yearIn = el('input', { attrs: { type: 'text', maxlength: '8', placeholder: '예: 2027 또는 지금', value: editing ? (editing.year || '') : '' } });
+    const textIn = el('input', { attrs: { type: 'text', maxlength: '80', required: true, placeholder: '예: 미디어커뮤니케이션학과에 지원하다', value: editing ? (editing.text || '') : '' } });
+    const crow = el('div', { cls: 'admin-grid g2' });
+    crow.append(field('연도', yearIn), field('내용', textIn));
+    cForm.append(crow);
+    const cerr = el('p', { cls: 'form-err', attrs: { role: 'alert', hidden: true } });
+    cForm.append(cerr);
+    const cActs = el('div', { cls: 'form-actions' });
+    cActs.append(el('button', { cls: 'btn primary', text: editing ? '수정 저장' : '연보 추가', attrs: { type: 'submit' } }));
+    if (editing) cActs.append(btn('취소', 'ghost', function () { state.edit.chron = null; renderAdminPane(); }));
+    cForm.append(cActs);
+    cForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      const text = textIn.value.trim();
+      if (!text) { cerr.textContent = '연보 내용을 적어 주세요.'; cerr.hidden = false; textIn.focus(); return; }
+      cerr.hidden = true;
+      const year = yearIn.value.trim() || String(kst().getUTCFullYear());
+      let id, order;
+      if (editing) { id = editing.id; order = editing.order || 0; }
+      else { id = uid('ch_'); order = state.chronicle.reduce(function (m, x) { return Math.max(m, x.order || 0); }, 0) + 1; }
+      store.set('chron.' + id, { year: year, text: text, order: order });
+      state.edit.chron = null;
+      reloadAndRender();
+      toast(editing ? '연보를 고쳤어요.' : '연보를 추가했어요.');
+    });
+    box.append(cForm);
+
+    const listBox = el('div', { cls: 'admin-list' });
+    listBox.append(el('h3', { cls: 'admin-list-title', text: '연보 · ' + state.chronicle.length + '줄' }));
+    if (!state.chronicle.length) listBox.append(el('p', { cls: 'empty', text: '아직 연보가 없어요.' }));
+    state.chronicle.forEach(function (c) {
+      const main = el('div', { cls: 'admin-item-main' });
+      main.append(el('strong', { cls: 'admin-item-title', text: (c.year || '') + ' · ' + (c.text || '') }));
+      const acts = el('div', { cls: 'admin-item-acts' });
+      acts.append(btn('수정', 'ghost xs', function () { state.edit.chron = c; renderAdminPane(); }));
+      acts.append(btn('삭제', 'ghost xs danger', function () {
+        if (state.edit.chron && state.edit.chron.id === c.id) state.edit.chron = null;
+        deleteRecord('chron.' + c.id, '연보를 삭제했어요.');
+      }));
+      listBox.append(el('div', { cls: 'admin-item single' }, main, acts));
+    });
+    box.append(listBox);
+
+    /* PIN 변경 */
+    const pinForm = el('form', { cls: 'admin-form', attrs: { novalidate: true } });
+    pinForm.append(el('h3', { cls: 'admin-form-title', text: '관리자 PIN 바꾸기' }));
+    const curIn = el('input', { attrs: { type: 'password', inputmode: 'numeric', maxlength: '6', autocomplete: 'off', placeholder: '지금 PIN', 'aria-label': '지금 PIN' } });
+    const newIn = el('input', { attrs: { type: 'password', inputmode: 'numeric', maxlength: '6', autocomplete: 'off', placeholder: '새 PIN (숫자 4~6자리)', 'aria-label': '새 PIN' } });
+    const new2In = el('input', { attrs: { type: 'password', inputmode: 'numeric', maxlength: '6', autocomplete: 'off', placeholder: '새 PIN 한 번 더', 'aria-label': '새 PIN 확인' } });
+    [curIn, newIn, new2In].forEach(function (inp) {
+      inp.addEventListener('input', function () { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); });
+    });
+    const prow = el('div', { cls: 'admin-grid g3' });
+    prow.append(field('지금 PIN', curIn), field('새 PIN', newIn), field('새 PIN 확인', new2In));
+    pinForm.append(prow);
+    const perr = el('p', { cls: 'form-err', attrs: { role: 'alert', hidden: true } });
+    pinForm.append(perr);
+    const pActs = el('div', { cls: 'form-actions' });
+    pActs.append(el('button', { cls: 'btn primary', text: 'PIN 변경', attrs: { type: 'submit' } }));
+    pinForm.append(pActs);
+    pinForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      const cur = curIn.value.trim(), np = newIn.value.trim(), np2 = new2In.value.trim();
+      if (!/^\d{4,6}$/.test(np)) { perr.textContent = '새 PIN은 숫자 4~6자리로 정해 주세요.'; perr.hidden = false; newIn.focus(); return; }
+      if (np !== np2) { perr.textContent = '새 PIN과 확인이 서로 달라요.'; perr.hidden = false; new2In.focus(); return; }
+      if (cur !== store.get('pin', PIN_DEFAULT)) { perr.textContent = '지금 PIN이 맞지 않아요.'; perr.hidden = false; curIn.focus(); return; }
+      perr.hidden = true;
+      store.set('pin', np);
+      renderAdminPane();
+      toast('관리자 PIN을 바꿨어요.');
+    });
+    box.append(pinForm);
+  }
+
+  /* ───────── 사건 연결 ───────── */
+  function bindGlobal() {
+    /* 위임 클릭 */
+    document.addEventListener('click', function (ev) {
+      const opener = ev.target.closest ? ev.target.closest('[data-admin-open]') : null;
+      if (opener) { ev.preventDefault(); openAdmin(opener.getAttribute('data-admin-open')); return; }
+      const closer = ev.target.closest ? ev.target.closest('[data-close]') : null;
+      if (closer) { ev.preventDefault(); closeLayer(closer.getAttribute('data-close')); return; }
+    });
+
+    /* ESC · Tab 가둠 */
+    document.addEventListener('keydown', function (ev) {
+      if (!openLayerId) return;
+      if (ev.key === 'Escape') { ev.preventDefault(); closeLayer(openLayerId); return; }
+      if (ev.key === 'Tab') trapFocus(ev, $('#' + openLayerId));
+    });
+
+    /* 토스트 되돌리기 */
+    $('#toastUndo').addEventListener('click', function () {
+      const fn = toastUndoFn;
+      toastUndoFn = null;
+      hideToast();
+      if (fn) fn();
+    });
+
+    /* PIN 입력 */
+    const pinInput = $('#pinInput');
+    pinInput.addEventListener('input', function () { pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 6); });
+    $('#pinForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (VIEW_ONLY) return;
+      const val = pinInput.value.trim();
+      if (!val) return;
+      function unlocked() {
+        sess.set('admin', '1');
+        pinInput.value = '';
+        $('#pinErr').hidden = true;
+        const purpose = state.pinPurpose;
+        state.pinPurpose = 'admin';
+        renderGuests();
+        updateAdminUi();
+        if (purpose === 'week') {
+          closeLayer('adminLayer', true);
+          openWeekPopup();
+          toast('관리자 모드로 열었어요. 주간 시간표 관리 창을 열었어요.');
+        } else {
+          renderAdmin();
+          toast('관리자 모드로 열었어요.');
+        }
+      }
+      function reject(msg) {
+        const errEl = $('#pinErr');
+        errEl.textContent = msg || 'PIN이 맞지 않아요. 다시 입력해 주세요.';
+        errEl.hidden = false;
+        pinInput.classList.add('nudge');
+        setTimeout(function () { pinInput.classList.remove('nudge'); }, 450);
+        pinInput.focus();
+        pinInput.select();
+      }
+      const real = store.get('pin', PIN_DEFAULT);
+      if (val === real) unlocked();
+      else reject();
+    });
+    $('#adminLockBtn').addEventListener('click', function () {
+      SERVER.token = null;
+      sess.del('adminToken');
+      sess.del('admin');
+      renderAdmin();
+      renderGuests();
+      updateAdminUi();
+      toast('관리자 모드를 잠갔어요.');
+    });
+
+    /* 주간 시간표 관리 팝업 · 최신 뉴스 새로 불러오기 */
+    const weekBtn = $('#weekManageBtn');
+    if (weekBtn) weekBtn.addEventListener('click', openWeekManager);
+    const refreshBtn = $('#refreshNewsBtn');
+    if (refreshBtn) refreshBtn.addEventListener('click', refreshNewsNow);
+
+    /* 생각 추가 */
+    $('#addThoughtBtn').addEventListener('click', function () { openThoughtModal(null); });
+    $('#thoughtForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (VIEW_ONLY) return;
+      const editing = state.edit.thought;
+      const title = $('#thTitle').value.trim();
+      const source = $('#thSource').value.trim();
+      const date = $('#thDate').value || dateStr();
+      const keywords = $('#thKeywords').value.trim();
+      const thought = $('#thThought').value.trim();
+      const err = $('#thErr');
+      if (!title) { err.textContent = '제목을 적어 주세요.'; err.hidden = false; $('#thTitle').focus(); return; }
+      if (!thought) { err.textContent = '내 생각을 한 줄 이상 적어 주세요.'; err.hidden = false; $('#thThought').focus(); return; }
+      err.hidden = true;
+      let id, order;
+      if (editing) { id = editing.id; order = editing.order || 0; }
+      else { id = uid('nt_'); order = state.thoughts.reduce(function (m, x) { return Math.max(m, x.order || 0); }, 0) + 1; }
+      store.set('thought.' + id, { type: state.thoughtType, title: title, source: source, rating: state.thoughtRating, keywords: keywords, thought: thought, date: date, order: order });
+      state.edit.thought = null;
+      state.thoughtTab = state.thoughtType;
+      state.thoughtPage = 1;
+      closeLayer('thoughtLayer');
+      reloadAndRender();
+      toast(editing ? '생각을 고쳤어요.' : '생각을 남겼어요.');
+    });
+
+    /* 방명록 */
+    const form = $('#guestForm');
+    const nameIn = $('#guestName'), textIn = $('#guestText'), count = $('#guestCount');
+    const dn = sess.get('draft.guest.name'), dt = sess.get('draft.guest.text');
+    if (dn) nameIn.value = dn;
+    if (dt) textIn.value = dt;
+    function syncCount() { count.textContent = textIn.value.length + ' / 300'; }
+    nameIn.addEventListener('input', function () { sess.set('draft.guest.name', nameIn.value); });
+    textIn.addEventListener('input', function () { sess.set('draft.guest.text', textIn.value); syncCount(); });
+    syncCount();
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (VIEW_ONLY) return;
+      const name = nameIn.value.trim(), text = textIn.value.trim();
+      if (!name) {
+        nameIn.classList.add('nudge'); setTimeout(function () { nameIn.classList.remove('nudge'); }, 450);
+        nameIn.focus(); toast('닉네임을 적어 주세요.'); return;
+      }
+      if (!text) {
+        textIn.classList.add('nudge'); setTimeout(function () { textIn.classList.remove('nudge'); }, 450);
+        textIn.focus(); toast('응원 한마디를 적어 주세요.'); return;
+      }
+      const id = uid('g_');
+      store.set('guest.' + id, { name: name, text: text, date: dateStr(), order: Date.now() });
+      nameIn.value = ''; textIn.value = '';
+      syncCount();
+      sess.del('draft.guest.name'); sess.del('draft.guest.text');
+      reloadAndRender();
+      toast('방명록을 남겼어요. 고마워요!');
+    });
+  }
+
+  /* ───────── 차례 막대 현재 위치 표시 ───────── */
+  function initSpy() {
+    if (!('IntersectionObserver' in window)) return;
+    const links = $$('.toc a[href^="#"]');
+    const map = {};
+    links.forEach(function (a) { map[a.getAttribute('href').slice(1)] = a; });
+    const secs = Object.keys(map).map(function (id) { return document.getElementById(id); }).filter(Boolean);
+    if (!secs.length) return;
+    try {
+      const obs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          const a = map[en.target.id];
+          if (!a) return;
+          links.forEach(function (x) { x.classList.toggle('is-current', x === a); });
+        });
+      }, { rootMargin: '-42% 0px -52% 0px', threshold: 0 });
+      secs.forEach(function (s) { obs.observe(s); });
+    } catch (e) {}
+  }
+
+  /* ───────── 시작 (GitHub Pages 정적 호스팅: 서버 없이 브라우저 저장소 사용) ───────── */
+  async function init() {
+    /* GitHub Pages에는 Flask 서버가 없다. api/* 요청을 한 번도 보내지 않고 늘 localStorage 모드로 동작한다.
+       보기 전용으로 바뀌는 일은 없다(주소에 ?view=only 를 직접 붙인 경우만). */
+    SERVER.available = false;
+    SERVER.hasInitialData = false;
+    SERVER.token = null;
+    if (VIEW_ONLY) applyViewOnlyUi();
+    seedAll();
+    loadAll();
+    /* 05 대학 소식: 같은 폴더의 news.json(자동 뉴스 수집 결과) 우선, 없거나 실패하면 기본 큐레이션 5건 */
+    const payload = await loadNewsJsonFile();
+    if (!applyNewsPayload(payload)) {
+      state.autoNews = normalizeNews(CURATED_NEWS);
+      newsUpdatedAt = '';
+    }
+    renderToday();
+    renderDday();
+    renderProfile();
+    renderChron();
+    renderDay();
+    renderThoughts();
+    renderDiary();
+    renderLinks();
+    renderNews();
+    renderGuests();
+    updateAdminUi();
+    bindGlobal();
+    initSpy();
+    setInterval(updateClockHands, 30000);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') fetchNewsQuiet();
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
