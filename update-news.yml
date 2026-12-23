@@ -1,0 +1,43 @@
+# 열여덟의 미디어 노트 — 미디어과 대학 소식 자동 업데이트
+# 매일 한국시간 오전 8시·오후 8시에 fetch_news.py 를 실행해 news.json 을 새로 만든 뒤,
+# 내용이 바뀐 경우에만 news.json 을 자동으로 커밋·푸시합니다. (GitHub Actions 무료 사용)
+name: 미디어과 대학 소식 자동 업데이트
+
+on:
+  schedule:
+    # GitHub Actions 의 시간은 세계표준시(UTC)입니다. 한국시간(KST)보다 9시간 느립니다.
+    # UTC 23:00 = 한국시간 다음 날 08:00 (오전 8시)
+    - cron: '0 23 * * *'
+    # UTC 11:00 = 한국시간 20:00 (오후 8시)
+    - cron: '0 11 * * *'
+  workflow_dispatch:   # Actions 탭에서 ‘Run workflow’ 버튼으로 직접 실행
+
+permissions:
+  contents: write      # news.json 자동 커밋·푸시 권한
+
+jobs:
+  update-news:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 저장소 파일 가져오기
+        uses: actions/checkout@v4
+
+      - name: 파이썬 3 준비
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: 뉴스 수집 실행 (fetch_news.py)
+        run: python3 fetch_news.py
+
+      - name: news.json 이 바뀌었으면 자동 커밋·푸시
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add news.json
+          if git diff --cached --quiet; then
+            echo "news.json 변경 없음 — 커밋하지 않습니다."
+          else
+            git commit -m "뉴스 자동 업데이트: $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git push
+          fi
